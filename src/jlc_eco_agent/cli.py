@@ -24,6 +24,7 @@ from .eco_engine import (
 from .eprj3_parser import load_eprj3_project, validate_safe_output_path
 from .llm_adapter import SUPPORTED_VENDORS, generate_eco_plan
 from .mcp_server import serve_stdio
+from .visualizer import render_pcb_svg, render_self_repair_comparison_svg
 
 
 def _cmd_detect_cli(_args: argparse.Namespace) -> int:
@@ -103,6 +104,29 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0 if summary["all_passed"] else 1
+
+
+def _cmd_visualize(args: argparse.Namespace) -> int:
+    proj = load_eprj3_project(Path(args.project))
+    pcb_rel = args.pcb or (sorted(proj.pcb_files.keys())[0] if proj.pcb_files else "")
+    if not pcb_rel or pcb_rel not in proj.pcb_files:
+        print(f"Error: PCB file `{pcb_rel}` not found in project.", file=sys.stderr)
+        return 2
+    hl = set(args.highlight.split(",")) if args.highlight else set()
+    lk = set(args.locked_nets.split(",")) if args.locked_nets else set()
+    svg = render_pcb_svg(
+        proj,
+        pcb_rel_path=pcb_rel,
+        title=args.title or f"{proj.manifest.get('name', 'PCB')} — {pcb_rel}",
+        subtitle=args.subtitle or "Rendered directly from EasyEDA Pro .epcb2 copper records by JLC-ECO-Agent",
+        highlight_track_ids=hl,
+        locked_nets=lk,
+    )
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(svg, encoding="utf-8")
+    print(json.dumps({"ok": True, "pcb": pcb_rel, "output": str(out), "bytes": len(svg.encode("utf-8"))}, indent=2))
+    return 0
 
 
 def _cmd_eco(args: argparse.Namespace) -> int:
@@ -330,6 +354,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--base-url", help="Optional OpenAI-compatible base URL")
     p_bench.add_argument("--max-retries", type=int, default=2, help="Max self-repair retries")
     p_bench.set_defaults(func=_cmd_benchmark)
+
+    p_vis = sub.add_parser("visualize", help="Render an EasyEDA Pro .epcb2 copper layout + ECO highlights to SVG")
+    p_vis.add_argument("project", help="Path to .eprj3 project folder")
+    p_vis.add_argument("--pcb", help="Relative .epcb2 path (defaults to first PCB)")
+    p_vis.add_argument("--highlight", help="Comma-separated track record_ids or scoped_ids to highlight")
+    p_vis.add_argument("--locked-nets", help="Comma-separated locked net names to highlight in cyan")
+    p_vis.add_argument("--title", help="SVG header title")
+    p_vis.add_argument("--subtitle", help="SVG header subtitle")
+    p_vis.add_argument("--out", required=True, help="Output .svg path")
+    p_vis.set_defaults(func=_cmd_visualize)
 
     return parser
 

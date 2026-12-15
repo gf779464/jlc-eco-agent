@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 
 from jlc_eco_agent.benchmark import run_benchmark_suite
+from jlc_eco_agent.eprj3_parser import load_eprj3_project
+from jlc_eco_agent.visualizer import render_pcb_svg, render_self_repair_comparison_svg
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES_DIR = REPO_ROOT / "examples"
@@ -50,6 +52,24 @@ class TestBenchmarkHarness(unittest.TestCase):
                     self.assertTrue((run_sub / cid / fname).is_file(), f"Missing {cid}/{fname}")
                 rec = json.loads((run_sub / cid / "result.json").read_text(encoding="utf-8"))
                 self.assertTrue(rec["passed"])
+
+    def test_pcb_and_self_repair_svg_visualizers_emit_valid_svg(self) -> None:
+        proj = load_eprj3_project(EXAMPLES_DIR / "case2_jlcpcb_dfm_repair")
+        svg_pcb = render_pcb_svg(
+            proj,
+            pcb_rel_path="pcb/PCB1.epcb2",
+            title="Case 2 PCB",
+            highlight_track_ids={"tr_spi_clk"},
+            locked_nets={"USB_DP", "USB_DM"},
+        )
+        self.assertTrue(svg_pcb.startswith("<svg "))
+        self.assertIn("tr_spi_clk", svg_pcb)
+        self.assertIn("</svg>", svg_pcb)
+
+        svg_cmp = render_self_repair_comparison_svg()
+        self.assertTrue(svg_cmp.startswith("<svg "))
+        self.assertIn("CLEARANCE_REGRESSION", svg_cmp)
+        self.assertIn("0.0913mm", svg_cmp)
 
 
 if __name__ == "__main__":
