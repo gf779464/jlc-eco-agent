@@ -41,8 +41,9 @@ flowchart LR
 | **M2** | 兼容器件替换与不兼容拒绝（Case 1） | 同封装/足额电流替换（`UMW-AMS1117-3.3 / C347222`）三端联动；200mA/跨封装 `XC6206P332MR` 明确拦截 | ✅ 夹具闭环通过（离线基线） |
 | **M3** | 嘉立创 4 层工艺 DFM 修复（Case 2） | 检出 4 项工艺违例（线宽/孔径/外径/孔环）并修复至 0，锁定 `USB_DP`/`USB_DM` 零变动 | ✅ 夹具闭环通过（离线基线） |
 | **M4** | 冲突拦截与写后故障回滚（Case 3） | 拦截删除关键退耦电容、移动锁定 `J1`、电源轨短接；注入 CLI 失败/文件损坏触发全目录回滚 | ✅ 夹具 + 故障注入通过 |
-| **M5** | 官方真实开源工程（RA6E2）回归 | 固定上游 Commit 的多板真实工程：零改动往返字节一致、子 `ATTR` 修改 `R1`、跨板 `e1002` 歧义拦截与作用域隔离 | ✅ 官方真实工程回归通过（`tests/` 13/13） |
-| **M6** | 连通性/几何影响分析 + MCP + 实机 `lceda-pro` + 多厂商实测 | `PAD_NET`/局部间距回归检测、stdio MCP 自修复闭环、≥3~5 家真实模型厂商同任务日志 `runs/` | ⏳ 待完成（TOP 3~5） |
+| **M5** | 官方真实开源工程（RA6E2）回归 | 固定上游 Commit 的多板真实工程：零改动往返字节一致、子 `ATTR` 修改 `R1`、跨板 `e1002` 歧义拦截与作用域隔离 | ✅ 官方真实工程回归通过 |
+| **M6** | 连通性图谱 + 局部间距回归 + 自修复 Agent + stdio MCP | `PAD_NET` 连通性不变量核验、邻近异网铜间距计算、首轮撞间距回滚→次轮自修复闭环、7 工具标准 stdio MCP Server | ✅ 17/17 自动化测试通过（含 RA6E2 真板 + MCP 进程实测） |
+| **M7** | 实机 `lceda-pro` CLI 联调 + 多厂商大模型实测矩阵 + 演示视频 | 桌面端 `lceda-pro` 实机导出/DRC 验证 + ≥3~5 家真实厂商同任务日志 `runs/` + 90~120 秒真板演示视频 | ⏳ 待完成（TOP 5） |
 
 ## 4. 环境要求与快速开始
 
@@ -55,6 +56,8 @@ PYTHONPATH=src python3 -m jlc_eco_agent.cli detect-cli
 python3 scripts/fetch_ra6e2_benchmark.py
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 PYTHONPATH=src python3 -m jlc_eco_agent.cli verify-all --examples-dir examples
+# 启动标准 stdio MCP Server（暴露 7 个工程工具）
+PYTHONPATH=src python3 -m jlc_eco_agent.mcp_server
 ```
 
 ## 5. 内置测试案例运行命令与预期输出
