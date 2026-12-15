@@ -2,7 +2,7 @@
 
 > 参赛话题：**#嘉立创EDA AI生态热身赛**  
 > 参赛赛道：**AI Agent 赛道（Agent / Skill / Workflow）**  
-> 许可证：Apache-2.0
+> 公开仓库：`https://github.com/gf779464/jlc-eco-agent` · 许可证：Apache-2.0
 
 ## 1. 核心定位与差异化价值
 
@@ -94,3 +94,18 @@ PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case3_conflict_rollback
   --report tmp/out_case3_report.md
 ```
 - **预期结果**：`status == "REJECTED_SAFE"`，拦截 `[CONSTRAINT_LOCK]`、`[ELECTRICAL_SAFETY]`、`[POWER_RAIL_SHORT]`，前后全目录 SHA-256 一致。
+
+## 6. 多厂商同任务一键评测与 `runs/` 审计归档
+
+对同一 Commit 版本和同一组 4 大旗舰案例（兼容换型、拥挤邻线 DFM 自修复闭环、危险指令拦截、200mA 不兼容 LDO 拦截）执行评测并归档全部运行证据至 `runs/<commit>/<vendor>/<model>/`：
+
+```bash
+# 零密钥离线基线归档（用于 CI 回归，不计入多厂商加分）
+PYTHONPATH=src python3 -m jlc_eco_agent.cli benchmark --vendor deterministic --runs-dir runs
+
+# 独立大模型厂商实测归档（示例：DeepSeek / Qwen / GLM / Kimi / OpenAI / Gemini）
+export DEEPSEEK_API_KEY="your-key"
+PYTHONPATH=src python3 -m jlc_eco_agent.cli benchmark --vendor deepseek --model deepseek-chat --runs-dir runs
+```
+
+实测汇总自动生成于 [`runs/BENCHMARK_SUMMARY.md`](runs/BENCHMARK_SUMMARY.md)。

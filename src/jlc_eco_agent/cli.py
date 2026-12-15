@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from .agent_loop import run_eco_agent_loop, serialize_agent_loop_result
+from .benchmark import run_benchmark_suite
 from .cli_bridge import detect_easyeda_cli
 from .connectivity import query_component_details, query_net_details
 from .dfm_checker import run_dfm_scan
@@ -85,6 +86,23 @@ def _cmd_query_net(args: argparse.Namespace) -> int:
 
 def _cmd_mcp(_args: argparse.Namespace) -> int:
     return serve_stdio()
+
+
+def _cmd_benchmark(args: argparse.Namespace) -> int:
+    repo_root = Path(args.repo_root).resolve()
+    examples_dir = Path(args.examples_dir).resolve()
+    runs_dir = Path(args.runs_dir).resolve()
+    summary = run_benchmark_suite(
+        repo_root=repo_root,
+        examples_dir=examples_dir,
+        runs_dir=runs_dir,
+        vendor=args.vendor,
+        model=args.model,
+        base_url=args.base_url,
+        max_retries=args.max_retries,
+    )
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if summary["all_passed"] else 1
 
 
 def _cmd_eco(args: argparse.Namespace) -> int:
@@ -302,6 +320,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver.add_argument("--vendor", default="deterministic", help="Vendor to benchmark")
     p_ver.add_argument("--model", help="Optional model name")
     p_ver.set_defaults(func=_cmd_verify_all)
+
+    p_bench = sub.add_parser("benchmark", help="Run 4 flagship cases on a vendor/model and archive full evidence in runs/")
+    p_bench.add_argument("--repo-root", default=".", help="Repository root path")
+    p_bench.add_argument("--examples-dir", default="examples", help="Path to examples directory")
+    p_bench.add_argument("--runs-dir", default="runs", help="Directory to archive benchmark evidence")
+    p_bench.add_argument("--vendor", default="deterministic", help="Model vendor id")
+    p_bench.add_argument("--model", help="Model name/version")
+    p_bench.add_argument("--base-url", help="Optional OpenAI-compatible base URL")
+    p_bench.add_argument("--max-retries", type=int, default=2, help="Max self-repair retries")
+    p_bench.set_defaults(func=_cmd_benchmark)
 
     return parser
 
