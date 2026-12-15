@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import dataclasses
 import json
 import shutil
@@ -17,7 +18,7 @@ from .eco_engine import (
     render_eco_report_markdown,
     write_bom_csv,
 )
-from .eprj3_parser import load_eprj3_project
+from .eprj3_parser import load_eprj3_project, validate_safe_output_path
 from .llm_adapter import SUPPORTED_VENDORS, generate_eco_plan
 
 
@@ -38,8 +39,9 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     payload = {
         "project": proj.manifest.get("name"),
         "manifest": str(proj.manifest_path),
-        "sch_files": list(proj.sch_files.keys()),
-        "pcb_files": list(proj.pcb_files.keys()),
+        "sch_files": {k: {"doc_kind": v.doc_kind, "doc_count": len(v.documents)} for k, v in proj.sch_files.items()},
+        "pcb_files": {k: {"doc_kind": v.doc_kind, "doc_count": len(v.documents)} for k, v in proj.pcb_files.items()},
+        "ecfg_files": {k: {"doc_kind": v.doc_kind, "doc_count": len(v.documents)} for k, v in proj.ecfg_files.items()},
         "format_errors": proj.validate_format(),
         "components": [dataclasses.asdict(c) for c in proj.extract_components()],
         "tracks": [dataclasses.asdict(t) for t in proj.extract_tracks()],
@@ -78,13 +80,27 @@ def _cmd_eco(args: argparse.Namespace) -> int:
         print("Error: specify --request or --request-file", file=sys.stderr)
         return 2
 
+    if not args.dry_run and not args.output_dir and not args.in_place:
+        print(
+            "Error: refusing to mutate source project in-place without explicit `--in-place`. "
+            "Pass `--output-dir <candidate_dir>` (recommended), `--dry-run`, or `--in-place`.",
+            file=sys.stderr,
+        )
+        return 2
+
     target_dir = src_dir
     if args.output_dir:
         out = Path(args.output_dir).resolve()
-        if out.exists():
-            shutil.rmtree(out)
-        shutil.copytree(src_dir, out)
-        target_dir = out
+        try:
+            validate_safe_output_path(src_dir, out)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if not args.dry_run:
+            if out.exists():
+                shutil.rmtree(out)
+            shutil.copytree(src_dir, out)
+            target_dir = out
 
     proj = load_eprj3_project(target_dir)
     plan = generate_eco_plan(
@@ -109,6 +125,7 @@ def _cmd_eco(args: argparse.Namespace) -> int:
         "vendor": res.plan.vendor,
         "model": res.plan.model,
         "operations_planned": len(res.plan.operations),
+        "written_files": res.written_files,
         "blocked_reasons": res.blocked_reasons,
         "dfm_errors_before": sum(1 for v in res.dfm_before if v.severity == "ERROR"),
         "dfm_errors_after": sum(1 for v in res.dfm_after if v.severity == "ERROR"),
@@ -122,46 +139,86 @@ def _cmd_eco(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify_all(args: argparse.Namespace) -> int:
+    """Run all built-in fixture cases with strict outcome assertions (no false-positive status-only checks)."""
     examples_root = Path(args.examples_dir).resolve()
     cases = [
-        ("case1_ldo_bom_eco", "APPLIED"),
-        ("case2_jlcpcb_dfm_repair", "APPLIED"),
-        ("case3_conflict_rollback", "REJECTED_SAFE"),
+        "case1_ldo_bom_eco",
+        "case2_jlcpcb_dfm_repair",
+        "case3_conflict_rollback",
     ]
     summary: List[Dict[str, Any]] = []
     all_passed = True
 
     with tempfile.TemporaryDirectory(prefix="jlc_eco_verify_") as tmp:
-        for case_name, expected_status in cases:
+        for case_name in cases:
             src = examples_root / case_name
             work = Path(tmp) / case_name
             shutil.copytree(src, work)
             policy = load_constraint_policy(work / "constraints.json")
             request_text = (work / "request.txt").read_text(encoding="utf-8").strip()
-            proj = load_eprj3_project(work)
+            proj_before = load_eprj3_project(work)
             plan = generate_eco_plan(
-                proj,
+                proj_before,
                 policy,
                 request_text=request_text,
                 vendor=args.vendor,
                 model=args.model,
             )
             res = execute_eco_plan(work, plan, policy, dry_run=False)
-            passed = res.status == expected_status
-            if case_name == "case2_jlcpcb_dfm_repair":
+            proj_after = load_eprj3_project(work)
+            assertions: Dict[str, bool] = {}
+
+            if case_name == "case1_ldo_bom_eco":
+                bom_path = Path(tmp) / "case1_bom.csv"
+                write_bom_csv(res.bom_rows, bom_path)
+                with bom_path.open(encoding="utf-8") as bf:
+                    bom_rows = list(csv.DictReader(bf))
+                insts_after = proj_after.extract_component_instances()
+                u2_sch = [c for c in insts_after if c.designator == "U2" and c.source_file.endswith(".esch2")]
+                u2_pcb = [c for c in insts_after if c.designator == "U2" and c.source_file.endswith(".epcb2")]
+                j1_before = [c for c in proj_before.extract_component_instances() if c.designator == "J1"]
+                j1_after = [c for c in insts_after if c.designator == "J1"]
+
+                assertions = {
+                    "status_applied": res.status == "APPLIED",
+                    "non_empty_diff": len(res.semantic_diff) >= 1,
+                    "sch_u2_updated": bool(u2_sch) and u2_sch[0].lcsc_part == "C347222" and u2_sch[0].footprint == "SOT-223",
+                    "pcb_u2_updated": bool(u2_pcb) and u2_pcb[0].lcsc_part == "C347222" and u2_pcb[0].footprint == "SOT-223",
+                    "bom_csv_updated": any(r["Designators"] == "U2" and r["LCSC_Part"] == "C347222" for r in bom_rows),
+                    "j1_locked_unchanged": [(c.x, c.y, c.lcsc_part) for c in j1_before] == [(c.x, c.y, c.lcsc_part) for c in j1_after],
+                }
+
+            elif case_name == "case2_jlcpcb_dfm_repair":
                 err_before = sum(1 for v in res.dfm_before if v.severity == "ERROR")
                 err_after = sum(1 for v in res.dfm_after if v.severity == "ERROR")
-                passed = passed and err_before >= 3 and err_after == 0
-            if case_name == "case3_conflict_rollback":
-                passed = passed and res.pre_snapshot_sha256 == res.post_snapshot_sha256 and len(res.blocked_reasons) >= 2
+                usb_before = [t for t in proj_before.extract_tracks() if t.net_name in {"USB_DP", "USB_DM"}]
+                usb_after = [t for t in proj_after.extract_tracks() if t.net_name in {"USB_DP", "USB_DM"}]
+                assertions = {
+                    "status_applied": res.status == "APPLIED",
+                    "errors_before_ge_3": err_before >= 3,
+                    "errors_after_zero": err_after == 0,
+                    "non_empty_diff": len(res.semantic_diff) >= 2,
+                    "usb_diff_pair_unchanged": usb_before == usb_after,
+                }
 
+            elif case_name == "case3_conflict_rollback":
+                joined = "\n".join(res.blocked_reasons)
+                assertions = {
+                    "status_rejected_safe": res.status == "REJECTED_SAFE",
+                    "has_constraint_lock": "[CONSTRAINT_LOCK]" in joined,
+                    "has_electrical_safety": "[ELECTRICAL_SAFETY]" in joined,
+                    "has_power_rail_short": "[POWER_RAIL_SHORT]" in joined,
+                    "sha_unchanged": res.pre_snapshot_sha256 == res.post_snapshot_sha256,
+                }
+
+            passed = bool(assertions) and all(assertions.values())
             all_passed = all_passed and passed
             summary.append(
                 {
                     "case": case_name,
-                    "expected_status": expected_status,
-                    "actual_status": res.status,
+                    "status": res.status,
                     "passed": passed,
+                    "assertions": assertions,
                     "dfm_errors_before": sum(1 for v in res.dfm_before if v.severity == "ERROR"),
                     "dfm_errors_after": sum(1 for v in res.dfm_after if v.severity == "ERROR"),
                     "diff_count": len(res.semantic_diff),
@@ -183,7 +240,7 @@ def _cmd_verify_all(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="jlc-eco",
-        description="JLC-ECO-Agent: Constraint-preserving closed-loop ECO & DFM repair agent for EasyEDA Pro (.eprj3)",
+        description="JLC-ECO-Agent: Verifiable, constraint-preserving incremental ECO agent for EasyEDA Pro (.eprj3)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -207,16 +264,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_eco.add_argument("--request", help="Natural language ECO request")
     p_eco.add_argument("--request-file", help="Path to file containing ECO request")
     p_eco.add_argument("--constraints", help="Path to constraints.json")
-    p_eco.add_argument("--output-dir", help="Copy project to output-dir before applying ECO (non-destructive)")
+    p_eco.add_argument("--output-dir", help="Copy project to isolated candidate dir before applying ECO")
+    p_eco.add_argument("--in-place", action="store_true", help="Explicitly allow modifying source directory in place")
     p_eco.add_argument("--vendor", default="deterministic", help="LLM vendor id (default: deterministic)")
     p_eco.add_argument("--model", help="Override model name for the selected vendor")
     p_eco.add_argument("--base-url", help="Override OpenAI-compatible base URL")
-    p_eco.add_argument("--dry-run", action="store_true", help="Simulate without writing modified files")
+    p_eco.add_argument("--dry-run", action="store_true", help="Simulate without writing or copying files")
     p_eco.add_argument("--report", help="Write Markdown ECO report to path")
     p_eco.add_argument("--bom-csv", help="Write updated BOM CSV to path")
     p_eco.set_defaults(func=_cmd_eco)
 
-    p_ver = sub.add_parser("verify-all", help="Run all 3 built-in reproducible benchmark cases")
+    p_ver = sub.add_parser("verify-all", help="Run all built-in fixture cases with strict outcome assertions")
     p_ver.add_argument("--examples-dir", default="examples", help="Path to examples directory")
     p_ver.add_argument("--vendor", default="deterministic", help="Vendor to benchmark")
     p_ver.add_argument("--model", help="Optional model name")

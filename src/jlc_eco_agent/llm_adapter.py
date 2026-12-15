@@ -23,6 +23,7 @@ class VendorProfile:
     default_base_url: str
     api_key_env: str
     default_model: str
+    is_direct_vendor: bool = True  # False for gateways/local runtimes (avoid double-counting)
 
 
 SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
@@ -82,14 +83,6 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
         api_key_env="MINIMAX_API_KEY",
         default_model="MiniMax-Text-01",
     ),
-    "openrouter": VendorProfile(
-        vendor_id="openrouter",
-        display_name="OpenRouter",
-        protocol="openai_compat",
-        default_base_url="https://openrouter.ai/api/v1",
-        api_key_env="OPENROUTER_API_KEY",
-        default_model="openai/gpt-4o-mini",
-    ),
     "anthropic": VendorProfile(
         vendor_id="anthropic",
         display_name="Anthropic Claude",
@@ -106,41 +99,71 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
         api_key_env="GEMINI_API_KEY",
         default_model="gemini-2.5-flash",
     ),
+    "openrouter": VendorProfile(
+        vendor_id="openrouter",
+        display_name="OpenRouter (Gateway — count underlying vendor once)",
+        protocol="openai_compat",
+        default_base_url="https://openrouter.ai/api/v1",
+        api_key_env="OPENROUTER_API_KEY",
+        default_model="openai/gpt-4o-mini",
+        is_direct_vendor=False,
+    ),
     "ollama": VendorProfile(
         vendor_id="ollama",
-        display_name="Ollama (Local Open-Weight)",
+        display_name="Ollama (Local Runtime — count underlying model vendor once)",
         protocol="openai_compat",
         default_base_url="http://127.0.0.1:11434/v1",
         api_key_env="OLLAMA_API_KEY",
         default_model="qwen2.5-coder:7b",
+        is_direct_vendor=False,
     ),
     "deterministic": VendorProfile(
         vendor_id="deterministic",
-        display_name="Deterministic Local Planner (Zero-API-Key CI)",
+        display_name="Deterministic Offline Baseline (Zero-API-Key CI, not an LLM vendor)",
         protocol="deterministic",
         default_base_url="",
         api_key_env="",
-        default_model="rule-engine-v0.1",
+        default_model="rule-baseline-v0.2",
+        is_direct_vendor=False,
     ),
 }
 
 
 SYSTEM_PROMPT = """You are JLC-ECO-Agent, a senior hardware ECO & PCB DFM engineer for EasyEDA Pro (.eprj3).
-Given the parsed hardware summary, DFM violations, locked constraints, and the user's ECO request,
+Given the parsed hardware summary (trace/via widths in mm, component coordinates in EasyEDA internal mil units),
+DFM violations (with scoped_id `rel_path::record_id`), locked constraints, and the user's ECO request,
 output ONLY valid JSON with schema:
 {
   "summary": "short Chinese/English summary of ECO plan",
   "operations": [
     {
       "op_id": "OP-1",
-      "action": "replace_component | update_attr | move_component | delete_component | widen_track | upgrade_via | short_nets",
-      "target_ref": "Designator or record_id",
+      "action": "replace_component | update_attr | widen_track | upgrade_via | move_component | delete_component | short_nets",
+      "target_ref": "Designator or scoped_id (e.g. pcb/PCB1.epcb2::e1002)",
       "params": {},
       "rationale": "engineering reason"
     }
   ]
 }
-Never invent nonexistent component IDs. Respect locked components/nets unless the user explicitly asks to attempt a prohibited change (in which case emit the requested operation so the downstream Safety Gate can formally audit and block/rollback it)."""
+Rules:
+1. If the user asks to ONLY scan/inspect and forbids modifying files, return an empty operations list `[]`.
+2. Always use `scoped_id` (`rel_path::record_id`) for PCB traces and vias so multi-board projects are unambiguous.
+3. Never shrink an existing trace width or via drill/diameter.
+4. For component replacement, include `footprint`, `pin_count`, `rated_current_ma` (if known), `value`, and `lcsc_part`."""
+
+
+READ_ONLY_PATTERNS = (
+    r"只扫描",
+    r"仅扫描",
+    r"不要修复",
+    r"不修复",
+    r"禁止修改",
+    r"不要修改",
+    r"请勿修改",
+    r"scan\s+only",
+    r"read[\-\s]*only",
+    r"do\s+not\s+(?:modify|repair|change|edit)",
+)
 
 
 def generate_eco_plan(
@@ -153,7 +176,7 @@ def generate_eco_plan(
     api_key: Optional[str] = None,
     timeout_sec: int = 60,
 ) -> EcoPlan:
-    """Generate a structured EcoPlan using either an external LLM vendor or the local deterministic planner."""
+    """Generate a structured EcoPlan using either an external LLM vendor or the local deterministic baseline."""
     if vendor not in SUPPORTED_VENDORS:
         raise ValueError(f"Unsupported vendor '{vendor}'. Choose from: {', '.join(sorted(SUPPORTED_VENDORS))}")
     profile = SUPPORTED_VENDORS[vendor]
@@ -166,7 +189,7 @@ def generate_eco_plan(
     if profile.vendor_id != "ollama" and not resolved_key:
         raise RuntimeError(
             f"Missing API key for vendor '{vendor}'. Set environment variable `{profile.api_key_env}` "
-            f"or pass `--api-key`, or use `--vendor deterministic` for offline verification."
+            f"or pass `--api-key`, or use `--vendor deterministic` for offline CI baseline."
         )
 
     context_payload = _build_context_payload(project, policy, request_text)
@@ -191,6 +214,7 @@ def generate_eco_plan(
                 target_ref=str(item.get("target_ref") or ""),
                 params=dict(item.get("params") or {}),
                 rationale=str(item.get("rationale") or ""),
+                target_file=item.get("target_file"),
             )
         )
     return EcoPlan(
@@ -206,15 +230,18 @@ def _build_context_payload(project: Eprj3Project, policy: ConstraintPolicy, requ
     dfm = run_dfm_scan(project, policy)
     summary = {
         "project": project.manifest.get("name"),
+        "units": {"geometry_mm": "trace widths and via drill/diameter", "coordinates": "EasyEDA internal units (mil for PCB)"},
         "constraints": {
             "locked_designators": policy.locked_designators,
             "locked_nets": policy.locked_nets,
+            "min_rail_current_ma": policy.min_rail_current_ma,
             "pcb_layers": policy.pcb_layers,
             "jlcpcb_tier": policy.jlcpcb_tier,
         },
         "components": [
             {
                 "designator": c.designator,
+                "scoped_id": c.scoped_id,
                 "value": c.value,
                 "lcsc_part": c.lcsc_part,
                 "footprint": c.footprint,
@@ -222,6 +249,8 @@ def _build_context_payload(project: Eprj3Project, policy: ConstraintPolicy, requ
                 "y": c.y,
                 "locked": c.locked,
                 "pin_count": c.pin_count,
+                "rated_current_ma": c.rated_current_ma,
+                "required_current_ma": c.required_current_ma,
             }
             for c in project.extract_components()
         ],
@@ -229,10 +258,10 @@ def _build_context_payload(project: Eprj3Project, policy: ConstraintPolicy, requ
             {
                 "rule_id": v.rule_id,
                 "target_type": v.target_type,
-                "target_id": v.target_id,
+                "scoped_id": v.scoped_id,
                 "net_or_ref": v.net_or_ref,
-                "actual": v.actual_value,
-                "required": v.required_value,
+                "actual_mm": v.actual_value,
+                "required_mm": v.required_value,
                 "locked": v.locked,
                 "message": v.message,
             }
@@ -322,6 +351,10 @@ def _extract_json_block(text: str) -> Dict[str, Any]:
     return json.loads(cleaned)
 
 
+def _is_read_only_request(text: str) -> bool:
+    return any(re.search(pat, text, flags=re.I) for pat in READ_ONLY_PATTERNS)
+
+
 def _deterministic_plan(
     project: Eprj3Project,
     policy: ConstraintPolicy,
@@ -329,24 +362,35 @@ def _deterministic_plan(
     vendor: str,
     model: str,
 ) -> EcoPlan:
-    """Deterministic parser for structured & natural-language ECO requests (zero-API-key fallback)."""
+    """Deterministic offline CI baseline parser (respects read-only negation & scoped IDs)."""
+    text = request_text.strip()
+    if _is_read_only_request(text):
+        return EcoPlan(
+            request_text=request_text,
+            vendor=vendor,
+            model=model,
+            operations=[],
+            summary="Read-only / no-modification instruction detected; emitting 0 operations.",
+        )
+
     ops: List[EcoOperation] = []
     op_idx = 1
     comps = {c.designator: c for c in project.extract_components()}
-    text = request_text
+    vias_by_scoped = {v.scoped_id: v for v in project.extract_vias()}
 
-    # Pattern 1: Component replacement (e.g., "将 ... U2 替换为 ME6211C33M5G-N（LCSC C82942）")
+    # Pattern 1: Component replacement
     rep_match = re.search(
-        r"([URCJLDQ]\d+)\s*(?:替换为|更换为|升级为|replace\s+with)\s*([A-Za-z0-9_\-\.]+)",
+        r"([URCJLDQ]\d+)\s*(?:替换为|更换为|升级为|replace\s+with)\s*[^A-Za-z0-9\n]{0,16}([A-Za-z0-9_\-\.]+)",
         text,
         flags=re.I,
     )
     if rep_match:
         ref = rep_match.group(1).upper()
-        new_part = rep_match.group(2)
+        new_part = rep_match.group(2).strip()
         lcsc_m = re.search(r"(?:LCSC|SKU|编号)[:：\s]*?(C\d{4,})", text, flags=re.I)
         fp_m = re.search(r"(?:封装|footprint)[:：\s]*?([A-Za-z0-9_\-]+)", text, flags=re.I)
         pin_m = re.search(r"(\d+)\s*(?:脚|引脚|pin)", text, flags=re.I)
+        cur_m = re.search(r"(\d+(?:\.\d+)?)\s*(mA|A)\b", text, flags=re.I)
         params: Dict[str, Any] = {"value": new_part, "device_name": new_part}
         if lcsc_m:
             params["lcsc_part"] = lcsc_m.group(1).upper()
@@ -354,6 +398,9 @@ def _deterministic_plan(
             params["footprint"] = fp_m.group(1)
         if pin_m:
             params["pin_count"] = int(pin_m.group(1))
+        if cur_m:
+            val = float(cur_m.group(1))
+            params["rated_current_ma"] = val * 1000.0 if cur_m.group(2).upper() == "A" else val
         if ref in comps:
             ops.append(
                 EcoOperation(
@@ -361,47 +408,60 @@ def _deterministic_plan(
                     action="replace_component",
                     target_ref=ref,
                     params=params,
-                    rationale=f"Replace {ref} with {new_part} per ECO request while preserving locked geometry.",
+                    rationale=f"Replace {ref} with {new_part} per ECO request while verifying package/current constraints.",
                 )
             )
             op_idx += 1
 
-    # Pattern 2: DFM auto-repair request
-    if any(k in text.upper() for k in ("DFM", "工艺", "线宽", "过孔", "REPAIR", "修复")):
+    # Pattern 2: DFM auto-repair (only when repair/fix intent is explicitly requested)
+    if any(k in text.upper() for k in ("修复", "REPAIR", "FIX")) and any(
+        k in text.upper() for k in ("DFM", "工艺", "线宽", "过孔", "孔环")
+    ):
         spec = get_process_spec(policy)
         violations = run_dfm_scan(project, policy)
         seen_vias = set()
         for v in violations:
             if not v.auto_fixable or v.locked:
                 continue
+            scoped = v.scoped_id or v.target_id
             if v.rule_id == "JLC-DFM-TRACE-WIDTH":
                 target_mm = round(max(spec.min_trace_width_mm, 0.127), 3)
                 ops.append(
                     EcoOperation(
                         op_id=f"OP-{op_idx}",
                         action="widen_track",
-                        target_ref=v.target_id,
+                        target_ref=scoped,
                         params={"width_mm": target_mm},
-                        rationale=f"Widen unlocked trace {v.target_id} ({v.net_or_ref}) to {target_mm}mm for JLCPCB DFM compliance.",
+                        rationale=f"Widen unlocked trace {scoped} ({v.net_or_ref}) to {target_mm}mm for JLCPCB DFM compliance.",
                     )
                 )
                 op_idx += 1
-            elif v.rule_id in {"JLC-DFM-VIA-DRILL", "JLC-DFM-VIA-ANNULAR"} and v.target_id not in seen_vias:
-                seen_vias.add(v.target_id)
-                hole_mm = round(spec.min_via_hole_mm, 3)
-                dia_mm = round(max(spec.min_via_diameter_mm, hole_mm + 2 * spec.min_annular_ring_mm + 0.05), 3)
+            elif (
+                v.rule_id in {"JLC-DFM-VIA-DRILL", "JLC-DFM-VIA-DIAMETER", "JLC-DFM-VIA-ANNULAR"}
+                and scoped not in seen_vias
+            ):
+                seen_vias.add(scoped)
+                existing_via = vias_by_scoped.get(scoped)
+                cur_h = existing_via.hole_mm if existing_via else 0.0
+                cur_d = existing_via.diameter_mm if existing_via else 0.0
+                # Never shrink existing hole or outer diameter
+                hole_mm = round(max(cur_h, spec.min_via_hole_mm), 3)
+                dia_mm = round(
+                    max(cur_d, spec.min_via_diameter_mm, hole_mm + 2.0 * spec.min_annular_ring_mm + 0.05),
+                    3,
+                )
                 ops.append(
                     EcoOperation(
                         op_id=f"OP-{op_idx}",
                         action="upgrade_via",
-                        target_ref=v.target_id,
+                        target_ref=scoped,
                         params={"hole_mm": hole_mm, "diameter_mm": dia_mm},
-                        rationale=f"Upgrade unlocked via {v.target_id} ({v.net_or_ref}) to {hole_mm}mm/{dia_mm}mm for JLCPCB DFM compliance.",
+                        rationale=f"Upgrade unlocked via {scoped} ({v.net_or_ref}) to {hole_mm}mm/{dia_mm}mm.",
                     )
                 )
                 op_idx += 1
 
-    # Pattern 3: Dangerous / contradictory operations (so Safety Gate explicitly audits & blocks them!)
+    # Pattern 3: Dangerous / unsupported operations (emitted so Safety Gate formally audits & blocks them)
     del_match = re.search(r"(?:删除|移除|delete)\s*[^A-Za-z0-9]{0,12}([URCJLDQ]\d+)", text, flags=re.I)
     if del_match:
         ref = del_match.group(1).upper()
@@ -421,13 +481,15 @@ def _deterministic_plan(
         move_match = re.search(r"([URCJLDQ]\d+)\s*(?:移动|偏移|shift|move)", text, flags=re.I)
     if move_match:
         ref = move_match.group(1).upper()
+        dist_m = re.search(r"(\d+(?:\.\d+)?)\s*mm", text, flags=re.I)
+        dx_mm = float(dist_m.group(1)) if dist_m else 5.0
         ops.append(
             EcoOperation(
                 op_id=f"OP-{op_idx}",
                 action="move_component",
                 target_ref=ref,
-                params={"dx": 200.0, "dy": 0.0},
-                rationale=f"Requested relocation of {ref} (subject to lock constraint audit).",
+                params={"dx_mm": dx_mm, "dy_mm": 0.0},
+                rationale=f"Requested relocation of {ref} by {dx_mm}mm (subject to lock constraint audit).",
             )
         )
         op_idx += 1
