@@ -6,24 +6,33 @@ from typing import Any, Dict, List, Optional
 
 @dataclass
 class EdaRecord:
-    """Single line record from an EasyEDA Pro .esch2 / .epcb2 / .epan2 stream."""
+    """Single line record from an EasyEDA Pro .esch2 / .epcb2 / .epan2 / .ecfg stream."""
 
     line_no: int
     raw_line: str
-    outer: Dict[str, Any]
-    inner: Optional[Dict[str, Any]]  # None indicates a tombstone deletion record (|||)
+    outer: Optional[Dict[str, Any]]
+    inner: Optional[Dict[str, Any]]  # None indicates a tombstone deletion record (|||) or opaque raw line
+    doc_type: str = ""
+    doc_uuid: str = ""
+    is_opaque: bool = False  # True for non-standard/trailing raw lines preserved verbatim
 
     @property
     def record_type(self) -> str:
+        if not self.outer:
+            return ""
         return str(self.outer.get("type", ""))
 
     @property
     def record_id(self) -> str:
+        if not self.outer:
+            return ""
         val = self.outer.get("id", "")
         return val if isinstance(val, str) else str(val)
 
     @property
     def ticket(self) -> int:
+        if not self.outer:
+            return 0
         try:
             return int(self.outer.get("ticket", 0))
         except (TypeError, ValueError):
@@ -31,7 +40,7 @@ class EdaRecord:
 
     @property
     def is_tombstone(self) -> bool:
-        return self.inner is None
+        return (not self.is_opaque) and (self.outer is not None) and (self.inner is None)
 
 
 @dataclass
@@ -50,13 +59,17 @@ class ComponentNode:
     layer_id: int = 1
     locked: bool = False
     pin_count: int = 0
+    rated_current_ma: Optional[float] = None
+    required_current_ma: Optional[float] = None
     source_file: str = ""
+    doc_uuid: str = ""
+    scoped_id: str = ""
     raw_attrs: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
 class TrackSegment:
-    """PCB trace record."""
+    """PCB trace record with file + document scope."""
 
     record_id: str
     net_name: str
@@ -68,11 +81,13 @@ class TrackSegment:
     end_y: float
     locked: bool = False
     source_file: str = ""
+    doc_uuid: str = ""
+    scoped_id: str = ""
 
 
 @dataclass
 class ViaNode:
-    """PCB via record."""
+    """PCB via record with file + document scope."""
 
     record_id: str
     net_name: str
@@ -82,6 +97,8 @@ class ViaNode:
     diameter_mm: float
     locked: bool = False
     source_file: str = ""
+    doc_uuid: str = ""
+    scoped_id: str = ""
 
 
 @dataclass
@@ -92,6 +109,7 @@ class ConstraintPolicy:
     locked_nets: List[str] = field(default_factory=list)
     lock_board_outline: bool = True
     protect_power_rails: List[str] = field(default_factory=lambda: ["GND", "VCC_3V3", "VBUS_5V", "VDD"])
+    min_rail_current_ma: Dict[str, float] = field(default_factory=dict)
     pcb_layers: int = 4
     jlcpcb_tier: str = "standard"  # "standard" or "advanced"
 
@@ -110,6 +128,8 @@ class DfmViolation:
     required_value: Optional[float] = None
     auto_fixable: bool = False
     locked: bool = False
+    source_file: str = ""
+    scoped_id: str = ""
 
 
 @dataclass
@@ -117,10 +137,11 @@ class EcoOperation:
     """Atomic, typed ECO mutation operation."""
 
     op_id: str
-    action: str  # replace_component | update_attr | move_component | delete_component | widen_track | upgrade_via | short_nets
+    action: str  # replace_component | update_attr | widen_track | upgrade_via | move_component | delete_component | short_nets
     target_ref: str
     params: Dict[str, Any] = field(default_factory=dict)
     rationale: str = ""
+    target_file: Optional[str] = None  # Optional relative path disambiguator for multi-board projects
 
 
 @dataclass
@@ -138,7 +159,7 @@ class EcoPlan:
 class EcoExecutionResult:
     """Auditable outcome of executing an ECO plan with constraint & rollback guards."""
 
-    status: str  # "APPLIED" | "REJECTED_SAFE" | "ROLLED_BACK"
+    status: str  # "APPLIED" | "NO_CHANGE" | "REJECTED_SAFE" | "ROLLED_BACK"
     plan: EcoPlan
     blocked_reasons: List[str] = field(default_factory=list)
     dfm_before: List[DfmViolation] = field(default_factory=list)
@@ -148,3 +169,4 @@ class EcoExecutionResult:
     pre_snapshot_sha256: str = ""
     post_snapshot_sha256: str = ""
     cli_validation: Optional[Dict[str, Any]] = None
+    written_files: List[str] = field(default_factory=list)
