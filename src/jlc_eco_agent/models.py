@@ -170,3 +170,5 @@ class EcoExecutionResult:
     post_snapshot_sha256: str = ""
     cli_validation: Optional[Dict[str, Any]] = None
     written_files: List[str] = field(default_factory=list)
+    clearance_violations: List[Dict[str, Any]] = field(default_factory=list)
+    connectivity_diff: Optional[Dict[str, Any]] = None

@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import copy
 import csv
+import dataclasses
 import json
 import tempfile
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .cli_bridge import validate_stream_with_cli
-from .dfm_checker import _resolve_target_file_and_id, audit_eco_safety, run_dfm_scan
+from .connectivity import build_connectivity_graph, compare_connectivity
+from .dfm_checker import _resolve_target_file_and_id, audit_eco_safety, get_process_spec, run_dfm_scan
+from .geometry import check_local_clearance_regressions
 from .eprj3_parser import (
     MM_TO_MIL,
     EdaRecord,
@@ -173,6 +176,34 @@ def execute_eco_plan(
                     "[PROTECTED_STATE_MUTATED] Locked component, locked net, or board outline changed."
                 )
 
+            # Check local copper-to-copper clearance regressions around mutated tracks & vias
+            spec = get_process_spec(policy)
+            mutated_tracks = [d["target"] for d in semantic_diff if d.get("action") == "widen_track"]
+            mutated_vias = [d["target"] for d in semantic_diff if d.get("action") == "upgrade_via"]
+            clr_viols = check_local_clearance_regressions(
+                project_before,
+                project_after,
+                mutated_track_ids=mutated_tracks,
+                mutated_via_ids=mutated_vias,
+                min_clearance_mm=spec.min_clearance_mm,
+            )
+            clr_dicts = [dataclasses.asdict(v) for v in clr_viols]
+            for cv in clr_viols:
+                rollback_reasons.append(f"[CLEARANCE_REGRESSION] {cv.message}")
+
+            # Check pre/post connectivity invariants (PAD_NET bindings & net presence)
+            conn_diff = compare_connectivity(
+                build_connectivity_graph(project_before),
+                build_connectivity_graph(project_after),
+            )
+            if not conn_diff["preserved"]:
+                rollback_reasons.append(
+                    f"[CONNECTIVITY_REGRESSION] Unintended net/pad connectivity change detected: "
+                    f"removed_pads={len(conn_diff['removed_pads'])}, "
+                    f"reassigned_pads={len(conn_diff['reassigned_pads'])}, "
+                    f"removed_nets={conn_diff['removed_nets']}"
+                )
+
             # Validate ALL modified streams with EasyEDA Pro CLI (if available / injected)
             validator = cli_validator or validate_stream_with_cli
             cli_results: List[Dict[str, Any]] = []
@@ -208,6 +239,8 @@ def execute_eco_plan(
                     post_snapshot_sha256=restored_sha,
                     cli_validation=cli_summary,
                     written_files=[],
+                    clearance_violations=clr_dicts,
+                    connectivity_diff=conn_diff,
                 )
 
             post_sha = pre_sha if dry_run else compute_project_sha256(project_dir)
@@ -223,6 +256,8 @@ def execute_eco_plan(
                 post_snapshot_sha256=post_sha,
                 cli_validation=cli_summary,
                 written_files=written_files,
+                clearance_violations=[],
+                connectivity_diff=conn_diff,
             )
         except Exception as exc:
             restored_sha = restore_project_snapshot(backup_dir, project_dir) if not dry_run else pre_sha

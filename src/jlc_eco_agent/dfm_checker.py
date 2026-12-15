@@ -31,6 +31,7 @@ class JlcpcbProcessSpec:
     """Conservative JLCPCB PCB process boundary profile (in mm, 1oz standard Cu baseline)."""
 
     min_trace_width_mm: float
+    min_clearance_mm: float
     min_via_hole_mm: float
     min_via_diameter_mm: float
     min_annular_ring_mm: float
@@ -39,18 +40,21 @@ class JlcpcbProcessSpec:
 JLCPCB_SPECS: Dict[tuple[int, str], JlcpcbProcessSpec] = {
     (2, "standard"): JlcpcbProcessSpec(
         min_trace_width_mm=0.127,  # 5 mil
+        min_clearance_mm=0.127,    # 5 mil
         min_via_hole_mm=0.30,
         min_via_diameter_mm=0.45,
         min_annular_ring_mm=0.075,
     ),
     (4, "standard"): JlcpcbProcessSpec(
         min_trace_width_mm=0.090,  # 3.5 mil
+        min_clearance_mm=0.090,    # 3.5 mil
         min_via_hole_mm=0.20,
         min_via_diameter_mm=0.35,
         min_annular_ring_mm=0.075,
     ),
     (4, "advanced"): JlcpcbProcessSpec(
         min_trace_width_mm=0.090,
+        min_clearance_mm=0.090,
         min_via_hole_mm=0.15,
         min_via_diameter_mm=0.25,
         min_annular_ring_mm=0.050,
