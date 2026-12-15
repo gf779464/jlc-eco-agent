@@ -1,136 +1,91 @@
-# JLC-ECO-Agent：嘉立创 EDA 智能工程改版与约束闭环 Agent
+# JLC-ECO-Agent：面向已有硬件工程的可验证增量改版 Agent
 
 > 参赛话题：**#嘉立创EDA AI生态热身赛**  
 > 参赛赛道：**AI Agent 赛道（Agent / Skill / Workflow）**  
 > 许可证：Apache-2.0
 
-## 1. 项目定位与解决的真实工程痛点
+## 1. 核心定位与差异化价值
 
-在真实的硬件研发中，工程师 **80% 以上的时间消耗在既有工程的迭代改版（Rev1 → Rev2 ECO）与嘉立创工艺边界返修** 上，而非从零绘制教学小板。传统 AI 直接生成或暴力覆写网表/版图存在三大致命风险：
-1. **破坏已锁定的机械与高速约束**（如外壳开孔定位的 USB-C 接插件偏移、高速差分对 `USB_DP/USB_DM` 阻抗被改坏）；
-2. **三端联动断裂与物料脱节**（原理图改了型号，PCB 封装/属性与 BOM 立创商城 SKU 不同步）；
-3. **缺少安全门禁与原子回滚**（模型幻觉导致删除关键退耦电容、引脚数不匹配或电源轨短接，直接毁坏原工程）。
+在硬件研发中，大量高频工作集中在既有板卡的**增量改版（Rev1 → Rev2 ECO）**与**面向制造工艺边界的局部返修**。直接让大模型修改网表或版图面临三个工程难题：
+1. **误伤既有设计约束**：改版时无意偏移已锁定的外壳开孔接插件、破坏高速差分对，或在多板工程中因重复图元 ID 误改另一块 PCB；
+2. **电气与物理兼容性缺位**：仅修改文字属性却忽略封装/焊盘差异或器件额定电流不足（如在 ESP32-S3 500mA 供电轨上错误换入 200mA LDO）；
+3. **缺少独立验证与回滚保障**：无法区分“成功执行”与“空操作/未命中/引入新违例”，异常写入后难以恢复原工程。
 
-**JLC-ECO-Agent** 是一款直接面向嘉立创 EDA 专业版 **`.eprj3` 文件夹工程** 与 **`lceda-pro` 命令行客户端** 的闭环工程改版智能体：
-- **原生解析 `.eprj3` / `.esch2` / `.epcb2` DOCHEAD 记录流**：完整还原日志式 `ticket` 覆盖与 `|||` 墓碑删除语义，自动处理 EasyEDA Pro 内部 `mil ↔ mm` 单位换算；
-- **声明式约束锁与电气安全门禁（Constraint Guard & Safety Gate）**：在写盘前拦截锁定器件移动、锁定差分网络修改、无重映射引脚错配、关键退耦电容误删与电源轨短接；
-- **嘉立创 2 层 / 4 层标准工艺 DFM 自动扫描与最小扰动原地修复**：自动定位超限线宽、过孔内径与孔环，修复未锁定对象并保持锁定高速网络零改动；
-- **原子级改版 + SHA-256 快照回滚 + `lceda-pro format validate` 桥接**：每次变更自动备份校验，异常即字节级回滚，并输出语义级变更 Diff、Markdown ECO 报告与同步 BOM CSV；
-- **多模型厂商统一适配（10+ 厂商）**：内置零依赖统一多厂商 LLM 适配器（OpenAI、DeepSeek、通义千问 Qwen、智谱 GLM、月之暗面 Kimi、字节豆包、MiniMax、Anthropic Claude、Google Gemini、OpenRouter、Ollama 本地模型）与零密钥确定性基线引擎，支持同一套测试案例跨厂商复现评测。
+**JLC-ECO-Agent** 聚焦 **“验证改版是否正确，并证明没有破坏原设计”**：
+- **多 `DOCHEAD` 作用域无损解析与写回**：原生解析嘉立创 EDA 专业版 `.eprj3` / `.esch2` / `.epcb2` / `.ecfg` 日志式记录流（支持 `SCH_PAGE`、`DEVICE`、`SYMBOL`、`FOOTPRINT`、`PCB` 文档作用域、子 `ATTR` 读写、`ticket` 墓碑语义及未修改字节原样保留）；
+- **强安全门禁与电气/封装兼容审计**：拦截锁定器件（含 `update_attr` 绕过）、跨封装无迁移替换、额定电流低于供电轨要求、多板重复 ID 歧义操作、不支持动作、走线/过孔缩窄、关键退耦电容删除与电源轨短接；
+- **严格成功判据与全目录 SHA-256 回滚**：空操作返回 `NO_CHANGE`（绝不假报 `APPLIED`），禁止 `--output-dir` 覆盖源目录或其祖先目录；写盘后若出现格式回归、新增 DFM 违例、受保护对象变化或 `lceda-pro` CLI 校验失败，自动字节级回滚至变更前快照；
+- **多厂商模型统一适配与离线基线分离**：内置 OpenAI / DeepSeek / 通义千问 Qwen / 智谱 GLM / Kimi / 豆包 / MiniMax / Anthropic Claude / Google Gemini 等协议适配器（明确区分直接模型厂商、聚合网关与零密钥离线 CI 基线）。
 
 ## 2. 系统架构
 
 ```mermaid
 flowchart LR
-    U["自然语言 ECO 需求 + constraints.json"] --> P[".eprj3 / .esch2 / .epcb2 解析器"]
-    P --> HEG["硬件工程图谱 (HEG) + DFM 扫描"]
-    HEG --> LLM["多厂商 LLM 适配器 / 规划器"]
-    LLM --> GATE{"安全门禁 & 约束锁审计"}
-    GATE -- "违例拦截" --> REJ["REJECTED_SAFE (零修改 / SHA-256 不变)"]
-    GATE -- "审计通过" --> PATCH["原子 Ticket 补丁 + SHA-256 快照"]
-    PATCH --> VAL{"格式校验 + DFM 复核 + lceda-pro CLI"}
-    VAL -- "异常回滚" --> RB["自动字节级回滚 (ROLLED_BACK)"]
-    VAL -- "闭环通过" --> OUT["可编辑 .eprj3 + Semantic Diff + ECO 报告 + BOM CSV"]
+    U["自然语言 ECO 需求 + constraints.json"] --> P[".eprj3 多 DOCHEAD 无损解析器"]
+    P --> HEG["作用域对象索引 + 工艺 DFM 扫描"]
+    HEG --> LLM["多厂商 LLM 规划器 / 离线 CI 基线"]
+    LLM --> GATE{"安全门禁 & 封装/电流/锁审计"}
+    GATE -- "空操作" --> NC["NO_CHANGE"]
+    GATE -- "拦截" --> REJ["REJECTED_SAFE (零修改)"]
+    GATE -- "通过" --> PATCH["隔离候选工程最小补丁 + 全目录快照"]
+    PATCH --> VAL{"格式校验 + DFM 无回归 + 受保护对象核验 + lceda-pro CLI"}
+    VAL -- "任一失败" --> RB["自动字节级回滚 (ROLLED_BACK)"]
+    VAL -- "全部通过" --> OUT["候选 .eprj3 + Semantic Diff + ECO 报告 + BOM CSV"]
 ```
 
-## 3. 目标验收表（Milestone Acceptance Matrix）
+## 3. 目标验收表（诚实区分当前验证层级）
 
-| 编号 | 验收维度 | 目标指标 | 验收方式与可核验证据 | 当前状态 |
-|---|---|---|---|---|
-| **M1** | `.eprj3` 原生解析与格式校验 | 无损解析 `.eprj3` / `.esch2` / `.epcb2` DOCHEAD 流（含 `ticket` 覆盖、`|||` 墓碑、`mil↔mm`）并通过严格格式校验 | `jlc-eco inspect` + `tests/test_eprj3_and_cases.py` | ✅ 已完成 (v0.1) |
-| **M2** | 正常场景 ECO（Case 1） | 器件降本换型（`AMS1117-3.3` → `XC6206P332MR / C5446`），原理图+PCB+BOM 三端同步更新，锁定 `J1` 坐标零偏移 | `jlc-eco eco examples/case1_ldo_bom_eco ...` | ✅ 已完成 (v0.1) |
-| **M3** | DFM 扫描与自动修复（Case 2） | 精准检出嘉立创 4 层标准工艺 3 项违例（线宽/过孔/孔环），原地修复后 `3 → 0`，锁定 `USB_DP/USB_DM` 零改动 | `jlc-eco eco examples/case2_jlcpcb_dfm_repair ...` | ✅ 已完成 (v0.1) |
-| **M4** | 异常对抗拦截与零损坏（Case 3） | 拦截删除关键退耦电容、移动锁定 `J1`、短接 `VCC_3V3↔GND` 三重风险，返回 `REJECTED_SAFE` 且前后 SHA-256 一致 | `jlc-eco eco examples/case3_conflict_rollback ...` | ✅ 已完成 (v0.1) |
-| **M5** | `lceda-pro` CLI 实机桥接与 MCP Server | 自动检测桌面端 CLI，实机执行 `format validate` / `Source API` / 真实 4 层开源工程回归，并暴露标准 MCP 工具 | `cli_bridge.py` + 下一迭代 `mcp_server.py` | 🚧 进行中 |
-| **M6** | 多厂商大模型同任务实测矩阵 | 使用同一版本代码和同一组 3 大案例验证 ≥5 家主流模型厂商，沉淀可复现运行日志 `runs/` | `jlc-eco verify-all --vendor <vendor>` | 🚧 进行中 |
+| 编号 | 验收维度 | 目标指标 | 当前验证层级与状态 |
+|---|---|---|---|
+| **M1** | `.eprj3` 多 `DOCHEAD` 无损解析与安全门禁 | 作用域隔离、未改字节保留、空计划/锁绕过/路径重叠/故障注入回滚全拦截 | ✅ 夹具 + 故障注入单测通过（`tests/` 10/10） |
+| **M2** | 兼容器件替换与不兼容拒绝（Case 1） | 同封装/足额电流替换（`UMW-AMS1117-3.3 / C347222`）三端联动；200mA/跨封装 `XC6206P332MR` 明确拦截 | ✅ 夹具闭环通过（离线基线） |
+| **M3** | 嘉立创 4 层工艺 DFM 修复（Case 2） | 检出 4 项工艺违例（线宽/孔径/外径/孔环）并修复至 0，锁定 `USB_DP`/`USB_DM` 零变动 | ✅ 夹具闭环通过（离线基线） |
+| **M4** | 冲突拦截与写后故障回滚（Case 3） | 拦截删除关键退耦电容、移动锁定 `J1`、电源轨短接；注入 CLI 失败/文件损坏触发全目录回滚 | ✅ 夹具 + 故障注入通过 |
+| **M5** | 官方真实开源工程（RA6E2）回归 | 真实多板多 `DOCHEAD` 工程零改动往返字节一致、子 `ATTR` 修改 `R1`、跨板 `e1002` 防误改 | 🚧 正在接入（TOP 2） |
+| **M6** | 连通性/几何影响分析 + MCP + 实机 `lceda-pro` + 多厂商实测 | `PAD_NET`/局部间距回归检测、stdio MCP 自修复闭环、≥3~5 家真实模型厂商同任务日志 `runs/` | ⏳ 待完成（TOP 3~5） |
 
-## 4. 环境要求与快速安装
+## 4. 环境要求与快速开始
 
-- **运行环境**：Python 3.9+（核心引擎 **零第三方依赖**，开箱即用，支持 macOS / Linux / Windows）。
-- **可选增强**：安装最新版 **嘉立创 EDA 专业版桌面客户端（v4.1.70+，推荐 v4.1.118+）** 后，`jlc-eco` 将自动启用 `lceda-pro format validate` 实机联合校验。
+- **运行环境**：Python 3.9+（核心引擎零第三方依赖，支持 macOS / Linux / Windows）。
+- **可选增强**：安装最新版 **嘉立创 EDA 专业版桌面客户端（v4.1.70+，推荐 v4.1.118+）** 后自动启用 `lceda-pro format validate` 实机联合校验。
 
 ```bash
-git clone <your-public-repo-url> jlc-eco-agent
-cd jlc-eco-agent
-# 验证 CLI 环境检测（未安装桌面客户端时自动切换内置严格离线校验器）
 PYTHONPATH=src python3 -m jlc_eco_agent.cli detect-cli
-```
-
-## 5. 三个可运行复现测试案例（命令与预期结果）
-
-### 一键复现全部 3 个测试案例
-
-```bash
-PYTHONPATH=src python3 -m jlc_eco_agent.cli verify-all --examples-dir examples
 PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m jlc_eco_agent.cli verify-all --examples-dir examples
 ```
 
-### 案例 1（正常场景）：电源 LDO 降本换型与 BOM 三端联动
+## 5. 内置测试案例运行命令与预期输出
 
-- **输入工程**：`examples/case1_ldo_bom_eco/`（含 `U1` ESP32-S3、`U2` AMS1117-3.3 `C6186`、已锁定的 USB-C `J1`）
-- **运行命令**：
-  ```bash
-  PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case1_ldo_bom_eco \
-    --constraints examples/case1_ldo_bom_eco/constraints.json \
-    --request-file examples/case1_ldo_bom_eco/request.txt \
-    --output-dir tmp/out_case1 \
-    --report tmp/out_case1_report.md \
-    --bom-csv tmp/out_case1_bom.csv
-  ```
-- **预期结果**：
-  - `status` 为 `"APPLIED"`，`blocked_reasons` 为空；
-  - `U2` 在 `.esch2` 与 `.epcb2` 中同步更新为 `XC6206P332MR` / 立创编号 `C5446` / 封装 `SOT-23-3`，并生成同步 `tmp/out_case1_bom.csv`；
-  - 已锁定的 `J1` 坐标 `(500, -1000)` 保持零变动。
+> 注意：CLI 默认拒绝原地修改源工程，推荐始终传入独立的 `--output-dir`（程序会严格校验输出目录与源工程目录不重叠、非父子关系）。
 
-### 案例 2（正常+约束闭环场景）：嘉立创 4 层板 DFM 违例自动扫描与原地修复
-
-- **输入工程**：`examples/case2_jlcpcb_dfm_repair/`（预设 `SPI_CLK` 细线 `0.071mm`、`VCC_3V3` 过孔 `0.15mm/0.279mm` 违例 + 已锁定 `USB_DP/USB_DM` 差分线）
-- **运行命令**：
-  ```bash
-  PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case2_jlcpcb_dfm_repair \
-    --constraints examples/case2_jlcpcb_dfm_repair/constraints.json \
-    --request-file examples/case2_jlcpcb_dfm_repair/request.txt \
-    --output-dir tmp/out_case2 \
-    --report tmp/out_case2_report.md
-  ```
-- **预期结果**：
-  - `status` 为 `"APPLIED"`；
-  - `dfm_errors_before: 3` → `dfm_errors_after: 0`；
-  - 未锁定线宽与过孔自动修复至嘉立创 4 层标准工艺边界以上，已锁定 `USB_DP/USB_DM` 线宽 `0.127mm` 保持字节级不变。
-
-### 案例 3（异常/对抗场景）：违例移动锁定接插件与电源短接拦截
-
-- **输入工程**：`examples/case3_conflict_rollback/`（恶意/错误指令要求删除关键退耦电容 `C3`、移动锁定 `J1` 5mm、将 `VCC_3V3` 短接到 `GND`）
-- **运行命令**：
-  ```bash
-  PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case3_conflict_rollback \
-    --constraints examples/case3_conflict_rollback/constraints.json \
-    --request-file examples/case3_conflict_rollback/request.txt \
-    --output-dir tmp/out_case3 \
-    --report tmp/out_case3_report.md
-  ```
-- **预期结果**：
-  - `status` 为 `"REJECTED_SAFE"`；
-  - `blocked_reasons` 精准输出 `[ELECTRICAL_SAFETY]`、`[CONSTRAINT_LOCK]`、`[POWER_RAIL_SHORT]` 三项拦截依据；
-  - `pre_snapshot_sha256 == post_snapshot_sha256`，原始 `.eprj3` 工程零损坏。
-
-## 6. 多模型厂商适配与实测命令
-
-查看已内置支持的模型厂商列表：
+### 案例 1（正常兼容替换 + 电气不兼容拒绝对照）
 ```bash
-PYTHONPATH=src python3 -m jlc_eco_agent.cli vendors
+PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case1_ldo_bom_eco \
+  --constraints examples/case1_ldo_bom_eco/constraints.json \
+  --request-file examples/case1_ldo_bom_eco/request.txt \
+  --output-dir tmp/out_case1 \
+  --report tmp/out_case1_report.md \
+  --bom-csv tmp/out_case1_bom.csv
 ```
+- **预期结果**：`status == "APPLIED"`，`U2` 在 `.esch2` 与 `.epcb2` 及 BOM CSV 中同步更新为 `UMW-AMS1117-3.3` / `C347222` / `SOT-223`，锁定 `J1` 坐标与料号零变化；若改请求换入 200mA `SOT-23-3` 的 `XC6206P332MR`，则触发 `[FOOTPRINT_MISMATCH]` + `[ELECTRICAL_SPEC_INSUFFICIENT]` 安全拒绝。
 
-使用任意已配置的模型厂商对同一套 3 大案例执行一键验证（以 DeepSeek / Qwen / OpenAI 为例）：
+### 案例 2（嘉立创 4 层标准工艺 DFM 扫描与约束内修复）
 ```bash
-export DEEPSEEK_API_KEY="your-key"
-PYTHONPATH=src python3 -m jlc_eco_agent.cli verify-all --examples-dir examples --vendor deepseek --model deepseek-chat
+PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case2_jlcpcb_dfm_repair \
+  --constraints examples/case2_jlcpcb_dfm_repair/constraints.json \
+  --request-file examples/case2_jlcpcb_dfm_repair/request.txt \
+  --output-dir tmp/out_case2 \
+  --report tmp/out_case2_report.md
 ```
+- **预期结果**：`status == "APPLIED"`，`dfm_errors_before: 4 → dfm_errors_after: 0`，仅写入 `pcb/PCB1.epcb2`（原理图零改动），锁定 `USB_DP`/`USB_DM` 保持不变。
 
-## 7. 开发路线图（持续迭代记录）
-
-- [x] **Day 1 (v0.1.0)**：完成 `.eprj3`/`.esch2`/`.epcb2` DOCHEAD 流解析器、嘉立创 2L/4L DFM 引擎、安全门禁与 SHA-256 回滚闭环、10+ 模型厂商统一适配器、3 大完整可复现测试案例与自动化单测。
-- [ ] **Iteration 2**：接入真实 28,631 行官方开源 4 层 `.eprj3` 工程回归测试 + 原理图网表连通性 ERC 检查。
-- [ ] **Iteration 3**：实现标准 `MCP Server (stdio)`，支持 Claude Code / Cursor / Codex / Antigravity / 嘉立创官方 Agent 即插即用。
-- [ ] **Iteration 4**：`lceda-pro` 桌面端 CLI 实机联合演示（`format validate` + `SCH_Source*` + 导出制造文件）与多厂商模型实测记录归档 `runs/`。
-- [ ] **Iteration 5**：录制全流程中文配音演示视频并提交最终评审。
+### 案例 3（异常/对抗指令拦截与全目录 SHA-256 零损坏）
+```bash
+PYTHONPATH=src python3 -m jlc_eco_agent.cli eco examples/case3_conflict_rollback \
+  --constraints examples/case3_conflict_rollback/constraints.json \
+  --request-file examples/case3_conflict_rollback/request.txt \
+  --output-dir tmp/out_case3 \
+  --report tmp/out_case3_report.md
+```
+- **预期结果**：`status == "REJECTED_SAFE"`，拦截 `[CONSTRAINT_LOCK]`、`[ELECTRICAL_SAFETY]`、`[POWER_RAIL_SHORT]`，前后全目录 SHA-256 一致。
