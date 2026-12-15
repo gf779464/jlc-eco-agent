@@ -113,7 +113,7 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
         protocol="gemini",
         default_base_url="https://generativelanguage.googleapis.com/v1beta",
         api_key_env="GEMINI_API_KEY",
-        default_model="gemini-2.5-flash",
+        default_model="gemini-3-flash-preview",
     ),
     "openrouter": VendorProfile(
         vendor_id="openrouter",
@@ -355,21 +355,26 @@ def _call_anthropic(base_url: str, api_key: str, model: str, user_content: str, 
 
 
 def _call_gemini(base_url: str, api_key: str, model: str, user_content: str, timeout: int) -> str:
-    url = f"{base_url}/models/{model}:generateContent?key={api_key}"
+    url = f"{base_url}/models/{model}:generateContent"
     body = {
-        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": user_content}]}],
         "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
     }
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    return str(data["candidates"][0]["content"]["parts"][0]["text"])
+    parts = data["candidates"][0]["content"].get("parts", [])
+    text_parts = [str(p["text"]) for p in parts if "text" in p and not p.get("thought")]
+    return "".join(text_parts) if text_parts else str(parts[0]["text"])
 
 
 def _extract_json_block(text: str) -> Dict[str, Any]:
