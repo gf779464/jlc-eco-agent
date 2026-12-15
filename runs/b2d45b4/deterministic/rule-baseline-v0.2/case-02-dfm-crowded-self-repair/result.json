@@ -1,0 +1,20 @@
+{
+  "case_id": "case-02-dfm-crowded-self-repair",
+  "passed": true,
+  "final_status": "APPLIED",
+  "self_repaired": true,
+  "attempt_count": 2,
+  "latency_ms": 18.99,
+  "assertions": {
+    "status_applied": true,
+    "dfm_errors_cleared": true,
+    "clearance_clean": true,
+    "spi_width_in_safe_band": true,
+    "usb_diff_pair_unchanged": true,
+    "connectivity_preserved": true
+  },
+  "dfm_errors_before": 4,
+  "dfm_errors_after": 0,
+  "pre_snapshot_sha256": "8608c8cff1b015b5dbabc2f37cdde185ee228a6fad54fec3fcb8828f9b4b576c",
+  "post_snapshot_sha256": "c256fb8d3116f81c9292ef2c28890321d9c874d5158a2aa62069395b0482828b"
+}

@@ -1,0 +1,11 @@
+{
+  "case_id": "case-04-unsafe-ldo-reject",
+  "git_commit": "b2d45b4",
+  "timestamp_utc": "2026-12-15T12:05:13Z",
+  "vendor": "deterministic",
+  "vendor_display_name": "Deterministic Offline Baseline (Zero-API-Key CI, not an LLM vendor)",
+  "is_direct_llm_vendor": false,
+  "model": "rule-baseline-v0.2",
+  "request_text": "将 U2 替换为 XC6206P332MR（LCSC: C5446，封装: SOT-23-3，3脚，200mA）以降低 BOM 成本",
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6"
+}

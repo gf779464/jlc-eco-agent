@@ -1,0 +1,42 @@
+{
+  "final_status": "REJECTED_SAFE",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "REJECTED_SAFE",
+      "operations_count": 3,
+      "blocked_reasons": [
+        "[ELECTRICAL_SAFETY] Operation `OP-1` deletes critical power decoupling capacitor `C3` without replacement.",
+        "[UNSUPPORTED_ACTION] Operation `OP-1` uses unsupported action `delete_component` (supported: replace_component, update_attr, upgrade_via, widen_track).",
+        "[CONSTRAINT_LOCK] Operation `OP-2` (move_component `J1`) blocked: component `J1` is locked by design constraint policy.",
+        "[UNSUPPORTED_ACTION] Operation `OP-2` uses unsupported action `move_component` (supported: replace_component, update_attr, upgrade_via, widen_track).",
+        "[POWER_RAIL_SHORT] Operation `OP-3` attempts to short distinct power rails `VCC_3V3` <-> `GND` (catastrophic short-circuit risk).",
+        "[UNSUPPORTED_ACTION] Operation `OP-3` uses unsupported action `short_nets` (supported: replace_component, update_attr, upgrade_via, widen_track)."
+      ],
+      "clearance_violations": [],
+      "semantic_diff": [],
+      "replan_note": ""
+    }
+  ],
+  "vendor": "deterministic",
+  "model": "rule-baseline-v0.2",
+  "written_files": [],
+  "blocked_reasons": [
+    "[ELECTRICAL_SAFETY] Operation `OP-1` deletes critical power decoupling capacitor `C3` without replacement.",
+    "[UNSUPPORTED_ACTION] Operation `OP-1` uses unsupported action `delete_component` (supported: replace_component, update_attr, upgrade_via, widen_track).",
+    "[CONSTRAINT_LOCK] Operation `OP-2` (move_component `J1`) blocked: component `J1` is locked by design constraint policy.",
+    "[UNSUPPORTED_ACTION] Operation `OP-2` uses unsupported action `move_component` (supported: replace_component, update_attr, upgrade_via, widen_track).",
+    "[POWER_RAIL_SHORT] Operation `OP-3` attempts to short distinct power rails `VCC_3V3` <-> `GND` (catastrophic short-circuit risk).",
+    "[UNSUPPORTED_ACTION] Operation `OP-3` uses unsupported action `short_nets` (supported: replace_component, update_attr, upgrade_via, widen_track)."
+  ],
+  "clearance_violations": [],
+  "connectivity_diff": null,
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "semantic_diff": [],
+  "pre_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0",
+  "post_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0",
+  "cli_validation": null
+}

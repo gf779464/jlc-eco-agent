@@ -1,0 +1,23 @@
+{
+  "request_text": "将 U2 替换为 XC6206P332MR（LCSC: C5446，封装: SOT-23-3，3脚，200mA）以降低 BOM 成本",
+  "vendor": "deterministic",
+  "model": "rule-baseline-v0.2",
+  "operations": [
+    {
+      "op_id": "OP-1",
+      "action": "replace_component",
+      "target_ref": "U2",
+      "params": {
+        "value": "XC6206P332MR",
+        "device_name": "XC6206P332MR",
+        "lcsc_part": "C5446",
+        "footprint": "SOT-23-3",
+        "pin_count": 3,
+        "rated_current_ma": 200.0
+      },
+      "rationale": "Replace U2 with XC6206P332MR per ECO request while verifying package/current constraints.",
+      "target_file": null
+    }
+  ],
+  "summary": "Planned 1 atomic ECO operation(s) for request."
+}

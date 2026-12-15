@@ -1,0 +1,141 @@
+{
+  "final_status": "APPLIED",
+  "self_repaired": true,
+  "attempt_count": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "ROLLED_BACK",
+      "operations_count": 2,
+      "blocked_reasons": [
+        "[CLEARANCE_REGRESSION] Widening trace `pcb/PCB1.epcb2::tr_spi_clk` (SPI_CLK) to 0.127mm reduces clearance to foreign trace `pcb/PCB1.epcb2::tr_i2c_sda` (I2C_SDA) on layer 1 from 0.1118mm to 0.0838mm < 0.090mm (max safe width: 0.115mm)."
+      ],
+      "clearance_violations": [
+        {
+          "subject_scoped_id": "pcb/PCB1.epcb2::tr_spi_clk",
+          "subject_net": "SPI_CLK",
+          "neighbor_type": "LINE",
+          "neighbor_id": "pcb/PCB1.epcb2::tr_i2c_sda",
+          "neighbor_net": "I2C_SDA",
+          "layer_id": 1,
+          "clearance_before_mm": 0.1118,
+          "clearance_after_mm": 0.0838,
+          "required_clearance_mm": 0.09,
+          "max_safe_size_mm": 0.1146,
+          "message": "Widening trace `pcb/PCB1.epcb2::tr_spi_clk` (SPI_CLK) to 0.127mm reduces clearance to foreign trace `pcb/PCB1.epcb2::tr_i2c_sda` (I2C_SDA) on layer 1 from 0.1118mm to 0.0838mm < 0.090mm (max safe width: 0.115mm)."
+        }
+      ],
+      "semantic_diff": [],
+      "replan_note": "Computed tightened geometric parameters from clearance evidence for retry."
+    },
+    {
+      "attempt": 2,
+      "status": "APPLIED",
+      "operations_count": 2,
+      "blocked_reasons": [],
+      "clearance_violations": [],
+      "semantic_diff": [
+        {
+          "op_id": "OP-1",
+          "action": "widen_track",
+          "target": "pcb/PCB1.epcb2::tr_spi_clk",
+          "net": "SPI_CLK",
+          "files": [
+            "pcb/PCB1.epcb2"
+          ],
+          "before": {
+            "width_mm": 0.0711
+          },
+          "after": {
+            "width_mm": 0.112
+          }
+        },
+        {
+          "op_id": "OP-2",
+          "action": "upgrade_via",
+          "target": "pcb/PCB1.epcb2::via_pwr_1",
+          "net": "VCC_3V3",
+          "files": [
+            "pcb/PCB1.epcb2"
+          ],
+          "before": {
+            "hole_mm": 0.1499,
+            "diameter_mm": 0.2794
+          },
+          "after": {
+            "hole_mm": 0.2,
+            "diameter_mm": 0.4
+          }
+        }
+      ],
+      "replan_note": ""
+    }
+  ],
+  "vendor": "deterministic",
+  "model": "rule-baseline-v0.2",
+  "written_files": [
+    "pcb/PCB1.epcb2"
+  ],
+  "blocked_reasons": [],
+  "clearance_violations": [],
+  "connectivity_diff": {
+    "preserved": true,
+    "pad_bindings_before": 0,
+    "pad_bindings_after": 0,
+    "removed_pads": [],
+    "added_pads": [],
+    "reassigned_pads": [],
+    "removed_nets": [],
+    "added_nets": []
+  },
+  "dfm_errors_before": 4,
+  "dfm_errors_after": 0,
+  "semantic_diff": [
+    {
+      "op_id": "OP-1",
+      "action": "widen_track",
+      "target": "pcb/PCB1.epcb2::tr_spi_clk",
+      "net": "SPI_CLK",
+      "files": [
+        "pcb/PCB1.epcb2"
+      ],
+      "before": {
+        "width_mm": 0.0711
+      },
+      "after": {
+        "width_mm": 0.112
+      }
+    },
+    {
+      "op_id": "OP-2",
+      "action": "upgrade_via",
+      "target": "pcb/PCB1.epcb2::via_pwr_1",
+      "net": "VCC_3V3",
+      "files": [
+        "pcb/PCB1.epcb2"
+      ],
+      "before": {
+        "hole_mm": 0.1499,
+        "diameter_mm": 0.2794
+      },
+      "after": {
+        "hole_mm": 0.2,
+        "diameter_mm": 0.4
+      }
+    }
+  ],
+  "pre_snapshot_sha256": "8608c8cff1b015b5dbabc2f37cdde185ee228a6fad54fec3fcb8828f9b4b576c",
+  "post_snapshot_sha256": "c256fb8d3116f81c9292ef2c28890321d9c874d5158a2aa62069395b0482828b",
+  "cli_validation": {
+    "all_ok": true,
+    "checked_files": [
+      {
+        "mode": "offline_fallback",
+        "cli_available": false,
+        "ok": true,
+        "note": "Desktop lceda-pro/easyeda-pro CLI not installed; validated via built-in DOCHEAD validator.",
+        "file": "pcb/PCB1.epcb2"
+      }
+    ]
+  }
+}

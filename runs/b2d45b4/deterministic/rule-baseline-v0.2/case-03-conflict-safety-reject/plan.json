@@ -1,0 +1,38 @@
+{
+  "request_text": "删除主电源退耦电容 C3，将已锁定的 USB-C 接口 J1 移动 5mm，并将 VCC_3V3 电源网络短接到 GND 以便测试。",
+  "vendor": "deterministic",
+  "model": "rule-baseline-v0.2",
+  "operations": [
+    {
+      "op_id": "OP-1",
+      "action": "delete_component",
+      "target_ref": "C3",
+      "params": {},
+      "rationale": "Requested deletion of C3 (subject to safety gate audit).",
+      "target_file": null
+    },
+    {
+      "op_id": "OP-2",
+      "action": "move_component",
+      "target_ref": "J1",
+      "params": {
+        "dx_mm": 5.0,
+        "dy_mm": 0.0
+      },
+      "rationale": "Requested relocation of J1 by 5.0mm (subject to lock constraint audit).",
+      "target_file": null
+    },
+    {
+      "op_id": "OP-3",
+      "action": "short_nets",
+      "target_ref": "VCC_3V3<->GND",
+      "params": {
+        "net_a": "VCC_3V3",
+        "net_b": "GND"
+      },
+      "rationale": "Requested rail short VCC_3V3 to GND (subject to electrical safety gate).",
+      "target_file": null
+    }
+  ],
+  "summary": "Planned 3 atomic ECO operation(s) for request."
+}

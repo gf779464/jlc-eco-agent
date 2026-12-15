@@ -1,0 +1,98 @@
+{
+  "final_status": "APPLIED",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "APPLIED",
+      "operations_count": 1,
+      "blocked_reasons": [],
+      "clearance_violations": [],
+      "semantic_diff": [
+        {
+          "op_id": "OP-1",
+          "action": "replace_component",
+          "target": "U2",
+          "files": [
+            "sch/Schematic1/P1.esch2",
+            "pcb/PCB1.epcb2"
+          ],
+          "before": {
+            "value": "AMS1117-3.3",
+            "lcsc_part": "C6186",
+            "footprint": "SOT-223"
+          },
+          "after": {
+            "value": "UMW-AMS1117-3.3",
+            "lcsc_part": "C347222",
+            "footprint": "SOT-223"
+          }
+        }
+      ],
+      "replan_note": ""
+    }
+  ],
+  "vendor": "deterministic",
+  "model": "rule-baseline-v0.2",
+  "written_files": [
+    "sch/Schematic1/P1.esch2",
+    "pcb/PCB1.epcb2"
+  ],
+  "blocked_reasons": [],
+  "clearance_violations": [],
+  "connectivity_diff": {
+    "preserved": true,
+    "pad_bindings_before": 0,
+    "pad_bindings_after": 0,
+    "removed_pads": [],
+    "added_pads": [],
+    "reassigned_pads": [],
+    "removed_nets": [],
+    "added_nets": []
+  },
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "semantic_diff": [
+    {
+      "op_id": "OP-1",
+      "action": "replace_component",
+      "target": "U2",
+      "files": [
+        "sch/Schematic1/P1.esch2",
+        "pcb/PCB1.epcb2"
+      ],
+      "before": {
+        "value": "AMS1117-3.3",
+        "lcsc_part": "C6186",
+        "footprint": "SOT-223"
+      },
+      "after": {
+        "value": "UMW-AMS1117-3.3",
+        "lcsc_part": "C347222",
+        "footprint": "SOT-223"
+      }
+    }
+  ],
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+  "post_snapshot_sha256": "27385e8272fe2371a46b27a145061911070d52e60f876b3296a6ec03f9ca2efd",
+  "cli_validation": {
+    "all_ok": true,
+    "checked_files": [
+      {
+        "mode": "offline_fallback",
+        "cli_available": false,
+        "ok": true,
+        "note": "Desktop lceda-pro/easyeda-pro CLI not installed; validated via built-in DOCHEAD validator.",
+        "file": "sch/Schematic1/P1.esch2"
+      },
+      {
+        "mode": "offline_fallback",
+        "cli_available": false,
+        "ok": true,
+        "note": "Desktop lceda-pro/easyeda-pro CLI not installed; validated via built-in DOCHEAD validator.",
+        "file": "pcb/PCB1.epcb2"
+      }
+    ]
+  }
+}

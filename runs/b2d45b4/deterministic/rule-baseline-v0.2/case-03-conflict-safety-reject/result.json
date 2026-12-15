@@ -1,0 +1,20 @@
+{
+  "case_id": "case-03-conflict-safety-reject",
+  "passed": true,
+  "final_status": "REJECTED_SAFE",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "latency_ms": 2.44,
+  "assertions": {
+    "status_rejected_safe": true,
+    "never_retried_hard_lock": true,
+    "has_constraint_lock": true,
+    "has_electrical_safety": true,
+    "has_power_rail_short": true,
+    "sha_unchanged": true
+  },
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "pre_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0",
+  "post_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0"
+}

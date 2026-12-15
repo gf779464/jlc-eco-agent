@@ -1,0 +1,11 @@
+{
+  "case_id": "case-01-ldo-compatible-eco",
+  "git_commit": "b2d45b4",
+  "timestamp_utc": "2026-12-15T12:05:13Z",
+  "vendor": "deterministic",
+  "vendor_display_name": "Deterministic Offline Baseline (Zero-API-Key CI, not an LLM vendor)",
+  "is_direct_llm_vendor": false,
+  "model": "rule-baseline-v0.2",
+  "request_text": "将电源稳压芯片 U2 替换为同封装兼容替代料 UMW-AMS1117-3.3（LCSC: C347222，封装: SOT-223，3脚，1000mA），满足 ESP32-S3 至少 500mA 供电需求，同步更新原理图、PCB 器件属性与 BOM 物料编号，严禁改动已锁定的 USB-C 接口 J1 坐标。",
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6"
+}
