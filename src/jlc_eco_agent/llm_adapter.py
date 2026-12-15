@@ -57,7 +57,7 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
         protocol="openai_compat",
         default_base_url="https://open.bigmodel.cn/api/paas/v4",
         api_key_env="ZHIPU_API_KEY",
-        default_model="glm-4-plus",
+        default_model="glm-4-flash",
     ),
     "moonshot": VendorProfile(
         vendor_id="moonshot",
@@ -82,6 +82,22 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
         default_base_url="https://api.minimax.chat/v1",
         api_key_env="MINIMAX_API_KEY",
         default_model="MiniMax-Text-01",
+    ),
+    "sensetime": VendorProfile(
+        vendor_id="sensetime",
+        display_name="SenseTime SenseNova (商汤日日新)",
+        protocol="openai_compat",
+        default_base_url="https://api.sensenova.cn/compatible-mode/v1",
+        api_key_env="SENSENOVA_API_KEY",
+        default_model="SenseNova-V6-Turbo",
+    ),
+    "hunyuan": VendorProfile(
+        vendor_id="hunyuan",
+        display_name="Tencent Hunyuan (腾讯混元)",
+        protocol="openai_compat",
+        default_base_url="https://api.hunyuan.cloud.tencent.com/v1",
+        api_key_env="HUNYUAN_API_KEY",
+        default_model="hunyuan-lite",
     ),
     "anthropic": VendorProfile(
         vendor_id="anthropic",
