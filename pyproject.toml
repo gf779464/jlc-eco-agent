@@ -17,6 +17,7 @@ dependencies = []
 
 [project.scripts]
 jlc-eco = "jlc_eco_agent.cli:main"
+jlc-eco-mcp = "jlc_eco_agent.mcp_server:serve_stdio"
 
 [tool.setuptools.packages.find]
 where = ["src"]

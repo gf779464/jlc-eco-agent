@@ -10,7 +10,9 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
+from .agent_loop import run_eco_agent_loop, serialize_agent_loop_result
 from .cli_bridge import detect_easyeda_cli
+from .connectivity import query_component_details, query_net_details
 from .dfm_checker import run_dfm_scan
 from .eco_engine import (
     execute_eco_plan,
@@ -20,6 +22,7 @@ from .eco_engine import (
 )
 from .eprj3_parser import load_eprj3_project, validate_safe_output_path
 from .llm_adapter import SUPPORTED_VENDORS, generate_eco_plan
+from .mcp_server import serve_stdio
 
 
 def _cmd_detect_cli(_args: argparse.Namespace) -> int:
@@ -68,6 +71,22 @@ def _cmd_dfm(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_query_component(args: argparse.Namespace) -> int:
+    proj = load_eprj3_project(Path(args.project))
+    print(json.dumps(query_component_details(proj, args.designator), ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_query_net(args: argparse.Namespace) -> int:
+    proj = load_eprj3_project(Path(args.project))
+    print(json.dumps(query_net_details(proj, args.net_name), ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_mcp(_args: argparse.Namespace) -> int:
+    return serve_stdio()
+
+
 def _cmd_eco(args: argparse.Namespace) -> int:
     src_dir = Path(args.project).resolve()
     policy = load_constraint_policy(Path(args.constraints) if args.constraints else None)
@@ -102,16 +121,17 @@ def _cmd_eco(args: argparse.Namespace) -> int:
             shutil.copytree(src_dir, out)
             target_dir = out
 
-    proj = load_eprj3_project(target_dir)
-    plan = generate_eco_plan(
-        proj,
+    loop_res = run_eco_agent_loop(
+        target_dir,
         policy,
         request_text=request_text,
         vendor=args.vendor,
         model=args.model,
         base_url=args.base_url,
+        dry_run=args.dry_run,
+        max_retries=args.max_retries,
     )
-    res = execute_eco_plan(target_dir, plan, policy, dry_run=args.dry_run)
+    res = loop_res.final_result
 
     if args.report:
         report_path = Path(args.report)
@@ -120,20 +140,9 @@ def _cmd_eco(args: argparse.Namespace) -> int:
     if args.bom_csv:
         write_bom_csv(res.bom_rows, Path(args.bom_csv))
 
-    out_payload = {
-        "status": res.status,
-        "vendor": res.plan.vendor,
-        "model": res.plan.model,
-        "operations_planned": len(res.plan.operations),
-        "written_files": res.written_files,
-        "blocked_reasons": res.blocked_reasons,
-        "dfm_errors_before": sum(1 for v in res.dfm_before if v.severity == "ERROR"),
-        "dfm_errors_after": sum(1 for v in res.dfm_after if v.severity == "ERROR"),
-        "semantic_diff": res.semantic_diff,
-        "pre_snapshot_sha256": res.pre_snapshot_sha256,
-        "post_snapshot_sha256": res.post_snapshot_sha256,
-        "cli_validation": res.cli_validation,
-    }
+    out_payload = serialize_agent_loop_result(loop_res)
+    out_payload["status"] = res.status
+    out_payload["operations_planned"] = len(res.plan.operations)
     print(json.dumps(out_payload, ensure_ascii=False, indent=2))
     return 0
 
@@ -259,7 +268,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_dfm.add_argument("--constraints", help="Optional constraints.json file")
     p_dfm.set_defaults(func=_cmd_dfm)
 
-    p_eco = sub.add_parser("eco", help="Plan, audit, and apply a safe ECO change on a .eprj3 project")
+    p_qc = sub.add_parser("query-component", help="Query cross-document component attributes and PAD_NET bindings")
+    p_qc.add_argument("project", help="Path to .eprj3 project folder")
+    p_qc.add_argument("designator", help="Component designator, e.g. U2 or R1")
+    p_qc.set_defaults(func=_cmd_query_component)
+
+    p_qn = sub.add_parser("query-net", help="Query all pads, tracks, and vias connected to a net")
+    p_qn.add_argument("project", help="Path to .eprj3 project folder")
+    p_qn.add_argument("net_name", help="Net name, e.g. VCC_3V3 or GND")
+    p_qn.set_defaults(func=_cmd_query_net)
+
+    p_mcp = sub.add_parser("mcp", help="Run standard stdio JSON-RPC 2.0 MCP Server")
+    p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_eco = sub.add_parser("eco", help="Plan, audit, self-repair, and apply a safe ECO change on a .eprj3 project")
     p_eco.add_argument("project", help="Path to .eprj3 project folder")
     p_eco.add_argument("--request", help="Natural language ECO request")
     p_eco.add_argument("--request-file", help="Path to file containing ECO request")
@@ -269,6 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_eco.add_argument("--vendor", default="deterministic", help="LLM vendor id (default: deterministic)")
     p_eco.add_argument("--model", help="Override model name for the selected vendor")
     p_eco.add_argument("--base-url", help="Override OpenAI-compatible base URL")
+    p_eco.add_argument("--max-retries", type=int, default=2, help="Max self-repair retries on geometric clearance failure")
     p_eco.add_argument("--dry-run", action="store_true", help="Simulate without writing or copying files")
     p_eco.add_argument("--report", help="Write Markdown ECO report to path")
     p_eco.add_argument("--bom-csv", help="Write updated BOM CSV to path")
