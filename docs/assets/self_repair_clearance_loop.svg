@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" width="980" height="340">
+<style>
+  .bg { fill: #0d1117; }
+  .card { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
+  .h1 { fill: #f0f6fc; font: 700 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .sub { fill: #8b949e; font: 400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .ctitle { fill: #f0f6fc; font: 700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .mono { fill: #c9d1d9; font: 500 11px ui-monospace, SFMono-Regular, monospace; }
+  .badge { font: 700 11px ui-monospace, SFMono-Regular, monospace; }
+</style>
+<rect class="bg" x="0" y="0" width="980" height="340" rx="10"/>
+<text class="h1" x="20" y="30">JLC-ECO-Agent Closed-Loop Self-Repair: Local Copper Clearance Geometry</text>
+<text class="sub" x="20" y="49">JLCPCB 4L Standard Process (Min Width &amp; Clearance = 0.090mm) · Center Pitch = 0.1981mm · Neighbor I2C_SDA = 0.1016mm</text>
+<rect class="card" x="18" y="66" width="304" height="256" rx="8"/>
+<text class="ctitle" x="32" y="90">Before ECO (DFM Violation)</text>
+<text class="mono" x="32" y="109">SPI_CLK = 0.0711mm &lt; 0.090mm</text>
+<rect x="40" y="128" width="260" height="12" rx="3" fill="#39c5cf" fill-opacity="0.75"/>
+<text class="mono" x="46" y="138" fill="#0d1117">USB_DP (LOCKED 0.127mm)</text>
+<rect x="40" y="169.6" width="260" height="22.8" rx="4" fill="#f0883e" fill-opacity="0.88"/>
+<text class="mono" x="46" y="185.0">SPI_CLK (0.071mm)</text>
+<rect x="128" y="192.4" width="84" height="35.8" fill="#3fb950" fill-opacity="0.22" stroke="#3fb950" stroke-dasharray="3 2"/>
+<text class="badge" x="134" y="214.3" fill="#3fb950">clr 0.1118mm</text>
+<rect x="40" y="228.1" width="260" height="32.5" rx="4" fill="#58a6ff" fill-opacity="0.80"/>
+<text class="mono" x="46" y="248.4">I2C_SDA (0.102mm)</text>
+<rect x="32" y="286" width="276" height="24" rx="5" fill="#f85149" fill-opacity="0.16" stroke="#f85149"/>
+<text class="badge" x="40" y="302" fill="#f85149">ERROR: JLC-DFM-TRACE-WIDTH</text>
+<rect class="card" x="338" y="66" width="304" height="256" rx="8"/>
+<text class="ctitle" x="352" y="90">Round 1: Naive Widen → ROLLED_BACK</text>
+<text class="mono" x="352" y="109">SPI_CLK = 0.127mm | Clr = 0.0838mm &lt; 0.090mm</text>
+<rect x="360" y="128" width="260" height="12" rx="3" fill="#39c5cf" fill-opacity="0.75"/>
+<text class="mono" x="366" y="138" fill="#0d1117">USB_DP (LOCKED 0.127mm)</text>
+<rect x="360" y="160.7" width="260" height="40.6" rx="4" fill="#f85149" fill-opacity="0.88"/>
+<text class="mono" x="366" y="185.0">SPI_CLK (0.127mm)</text>
+<rect x="448" y="201.3" width="84" height="26.8" fill="#f85149" fill-opacity="0.22" stroke="#f85149" stroke-dasharray="3 2"/>
+<text class="badge" x="454" y="218.7" fill="#f85149">clr 0.0838mm</text>
+<rect x="360" y="228.1" width="260" height="32.5" rx="4" fill="#58a6ff" fill-opacity="0.80"/>
+<text class="mono" x="366" y="248.4">I2C_SDA (0.102mm)</text>
+<rect x="352" y="286" width="276" height="24" rx="5" fill="#ff7b72" fill-opacity="0.16" stroke="#ff7b72"/>
+<text class="badge" x="360" y="302" fill="#ff7b72">BLOCKED: [CLEARANCE_REGRESSION] vs I2C_SDA</text>
+<rect class="card" x="658" y="66" width="304" height="256" rx="8"/>
+<text class="ctitle" x="672" y="90">Round 2: Self-Repaired → APPLIED</text>
+<text class="mono" x="672" y="109">SPI_CLK = 0.112mm | Clr = 0.0913mm &gt;= 0.090mm</text>
+<rect x="680" y="128" width="260" height="12" rx="3" fill="#39c5cf" fill-opacity="0.75"/>
+<text class="mono" x="686" y="138" fill="#0d1117">USB_DP (LOCKED 0.127mm)</text>
+<rect x="680" y="163.1" width="260" height="35.8" rx="4" fill="#3fb950" fill-opacity="0.88"/>
+<text class="mono" x="686" y="185.0">SPI_CLK (0.112mm)</text>
+<rect x="768" y="198.9" width="84" height="29.2" fill="#3fb950" fill-opacity="0.22" stroke="#3fb950" stroke-dasharray="3 2"/>
+<text class="badge" x="774" y="217.5" fill="#3fb950">clr 0.0913mm</text>
+<rect x="680" y="228.1" width="260" height="32.5" rx="4" fill="#58a6ff" fill-opacity="0.80"/>
+<text class="mono" x="686" y="248.4">I2C_SDA (0.102mm)</text>
+<rect x="672" y="286" width="276" height="24" rx="5" fill="#3fb950" fill-opacity="0.16" stroke="#3fb950"/>
+<text class="badge" x="680" y="302" fill="#3fb950">PASS: 0 DFM · 0 Clearance · USB Locked OK</text>
+</svg>

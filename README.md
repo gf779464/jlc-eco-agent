@@ -2,7 +2,13 @@
 
 > 参赛话题：**#嘉立创EDA AI生态热身赛**  
 > 参赛赛道：**AI Agent 赛道（Agent / Skill / Workflow）**  
-> 公开仓库：`https://github.com/gf779464/jlc-eco-agent` · 许可证：Apache-2.0
+> 公开仓库：`https://github.com/gf779464/jlc-eco-agent` · 许可证：Apache-2.0 · 演示脚本：[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+
+### 实测效果一览（局部铜间距自修复闭环 & 官方 RA6E2 真板渲染）
+
+![局部铜间距自修复闭环对比](docs/assets/self_repair_clearance_loop.svg)
+
+![官方 RA6E2 PCB1 作用域 ECO 与 PAD_NET 铜皮渲染](docs/assets/ra6e2_pcb1_eco_diff.svg)
 
 ## 1. 核心定位与差异化价值
 
