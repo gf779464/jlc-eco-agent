@@ -1,0 +1,30 @@
+{
+  "benchmark_name": "EasyEDA Official RA6E2-eprj3 Regression Suite",
+  "upstream_repo": "https://github.com/easyeda/easyeda-viewer",
+  "upstream_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "upstream_path": "samples/RA6E2-eprj3",
+  "raw_base_url": "https://raw.githubusercontent.com/easyeda/easyeda-viewer/6afb7258e8e46bd636240e8113a48a883f9488f8/samples/RA6E2-eprj3",
+  "note": "Downloaded on demand into gitignored tmp/benchmarks/RA6E2-eprj3 to respect upstream licensing and keep repo lightweight.",
+  "files": {
+    "RA6E2.eprj3": {
+      "size_bytes": 4351,
+      "sha256": "a4b1f839d15161699fb45189b556bd2dc7ce4ab0a65726cb2833e0cefaf7222a"
+    },
+    "sch/Schematic1/P1.esch2": {
+      "size_bytes": 1238050,
+      "sha256": "ecb4666f49c29286117ddb1d373ccae57e73bc3872a2a91a4a5236a2de0cce05"
+    },
+    "sch/Schematic1/Schematic1.ecfg": {
+      "size_bytes": 962,
+      "sha256": "43f565a2c0c13e42d428c5b935bdadff0f89ed164f95df5a9979ad06816168f3"
+    },
+    "pcb/PCB1.epcb2": {
+      "size_bytes": 2232428,
+      "sha256": "6b115e6b10ff2d6b0508b108bd6fa189b7a0143444cbf2a65760c7d41002a84f"
+    },
+    "pcb/PCB1_1.epcb2": {
+      "size_bytes": 2129567,
+      "sha256": "0d59ae45be25e6246257ae5cf0502b7adf1e5f06e24a8183c4fe8f1c22ef4f4f"
+    }
+  }
+}

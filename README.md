@@ -37,11 +37,11 @@ flowchart LR
 
 | 编号 | 验收维度 | 目标指标 | 当前验证层级与状态 |
 |---|---|---|---|
-| **M1** | `.eprj3` 多 `DOCHEAD` 无损解析与安全门禁 | 作用域隔离、未改字节保留、空计划/锁绕过/路径重叠/故障注入回滚全拦截 | ✅ 夹具 + 故障注入单测通过（`tests/` 10/10） |
+| **M1** | `.eprj3` 多 `DOCHEAD` 无损解析与安全门禁 | 作用域隔离、未改字节保留、空计划/锁绕过/路径重叠/故障注入回滚全拦截 | ✅ 夹具 + 故障注入单测通过 |
 | **M2** | 兼容器件替换与不兼容拒绝（Case 1） | 同封装/足额电流替换（`UMW-AMS1117-3.3 / C347222`）三端联动；200mA/跨封装 `XC6206P332MR` 明确拦截 | ✅ 夹具闭环通过（离线基线） |
 | **M3** | 嘉立创 4 层工艺 DFM 修复（Case 2） | 检出 4 项工艺违例（线宽/孔径/外径/孔环）并修复至 0，锁定 `USB_DP`/`USB_DM` 零变动 | ✅ 夹具闭环通过（离线基线） |
 | **M4** | 冲突拦截与写后故障回滚（Case 3） | 拦截删除关键退耦电容、移动锁定 `J1`、电源轨短接；注入 CLI 失败/文件损坏触发全目录回滚 | ✅ 夹具 + 故障注入通过 |
-| **M5** | 官方真实开源工程（RA6E2）回归 | 真实多板多 `DOCHEAD` 工程零改动往返字节一致、子 `ATTR` 修改 `R1`、跨板 `e1002` 防误改 | 🚧 正在接入（TOP 2） |
+| **M5** | 官方真实开源工程（RA6E2）回归 | 固定上游 Commit 的多板真实工程：零改动往返字节一致、子 `ATTR` 修改 `R1`、跨板 `e1002` 歧义拦截与作用域隔离 | ✅ 官方真实工程回归通过（`tests/` 13/13） |
 | **M6** | 连通性/几何影响分析 + MCP + 实机 `lceda-pro` + 多厂商实测 | `PAD_NET`/局部间距回归检测、stdio MCP 自修复闭环、≥3~5 家真实模型厂商同任务日志 `runs/` | ⏳ 待完成（TOP 3~5） |
 
 ## 4. 环境要求与快速开始
@@ -51,6 +51,8 @@ flowchart LR
 
 ```bash
 PYTHONPATH=src python3 -m jlc_eco_agent.cli detect-cli
+# 下载并校验固定的官方 RA6E2-eprj3 回归样例（缓存至 gitignored tmp/benchmarks/）
+python3 scripts/fetch_ra6e2_benchmark.py
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 PYTHONPATH=src python3 -m jlc_eco_agent.cli verify-all --examples-dir examples
 ```
