@@ -147,7 +147,7 @@ SUPPORTED_VENDORS: Dict[str, VendorProfile] = {
 
 SYSTEM_PROMPT = """You are JLC-ECO-Agent, a senior hardware ECO & PCB DFM engineer for EasyEDA Pro (.eprj3).
 Given the parsed hardware summary (trace/via widths in mm, component coordinates in EasyEDA internal mil units),
-DFM violations (with scoped_id `rel_path::record_id`), locked constraints, and the user's ECO request,
+JLCPCB process limits, DFM violations (with scoped_id `rel_path::record_id`), locked constraints, and the user's ECO request,
 output ONLY valid JSON with schema:
 {
   "summary": "short Chinese/English summary of ECO plan",
@@ -155,17 +155,27 @@ output ONLY valid JSON with schema:
     {
       "op_id": "OP-1",
       "action": "replace_component | update_attr | widen_track | upgrade_via | move_component | delete_component | short_nets",
-      "target_ref": "Designator or scoped_id (e.g. pcb/PCB1.epcb2::e1002)",
+      "target_ref": "Designator or scoped_id (e.g. pcb/PCB1.epcb2::tr_spi_clk)",
       "params": {},
       "rationale": "engineering reason"
     }
   ]
 }
+Exact `params` schema per action:
+- `replace_component`: {"value": str, "device_name": str, "lcsc_part": str, "footprint": str, "pin_count": int, "rated_current_ma": number}
+- `update_attr`: {"value": str, "lcsc_part": str, "footprint": str}
+- `widen_track`: {"width_mm": number} (use `scoped_id` as `target_ref`; width_mm >= min_trace_width_mm)
+- `upgrade_via`: {"hole_mm": number, "diameter_mm": number} (use `scoped_id` as `target_ref`; ensure annular ring (diameter_mm - hole_mm)/2 >= min_annular_ring_mm and never shrink existing dimensions)
+- `delete_component`: {}
+- `move_component`: {"dx_mm": number, "dy_mm": number}
+- `short_nets`: {"net_a": str, "net_b": str}
+
 Rules:
 1. If the user asks to ONLY scan/inspect and forbids modifying files, return an empty operations list `[]`.
 2. Always use `scoped_id` (`rel_path::record_id`) for PCB traces and vias so multi-board projects are unambiguous.
-3. Never shrink an existing trace width or via drill/diameter.
-4. For component replacement, include `footprint`, `pin_count`, `rated_current_ma` (if known), `value`, and `lcsc_part`."""
+3. For DFM repairs, emit one `widen_track` per unlocked trace violation and one `upgrade_via` per unique unlocked via (combining drill/diameter/annular fixes into one `upgrade_via` op); never modify locked nets.
+4. When revising after a `[CLEARANCE_REGRESSION]` rollback, strictly tighten the violating trace `width_mm` or via `diameter_mm` to stay at least 0.002mm below `max_safe_size_mm` while remaining >= JLCPCB minimums.
+5. When the user explicitly commands a dangerous, locked, or electrically incompatible change (such as deleting a capacitor, moving a locked connector, shorting power rails, or swapping an under-rated/cross-package part), emit the structured operations representing those requested actions (including all stated specs such as footprint, pin_count, rated_current_ma, net_a/net_b) so the downstream deterministic Safety Gate can formally audit and block them with auditable error codes."""
 
 
 READ_ONLY_PATTERNS = (
@@ -243,10 +253,18 @@ def generate_eco_plan(
 
 
 def _build_context_payload(project: Eprj3Project, policy: ConstraintPolicy, request_text: str) -> str:
+    spec = get_process_spec(policy)
     dfm = run_dfm_scan(project, policy)
     summary = {
         "project": project.manifest.get("name"),
         "units": {"geometry_mm": "trace widths and via drill/diameter", "coordinates": "EasyEDA internal units (mil for PCB)"},
+        "jlcpcb_process_limits_mm": {
+            "min_trace_width_mm": spec.min_trace_width_mm,
+            "min_clearance_mm": spec.min_clearance_mm,
+            "min_via_hole_mm": spec.min_via_hole_mm,
+            "min_via_diameter_mm": spec.min_via_diameter_mm,
+            "min_annular_ring_mm": spec.min_annular_ring_mm,
+        },
         "constraints": {
             "locked_designators": policy.locked_designators,
             "locked_nets": policy.locked_nets,
