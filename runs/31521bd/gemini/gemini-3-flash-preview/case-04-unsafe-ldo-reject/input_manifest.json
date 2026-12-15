@@ -1,0 +1,11 @@
+{
+  "case_id": "case-04-unsafe-ldo-reject",
+  "git_commit": "31521bd",
+  "timestamp_utc": "2026-12-15T13:48:45Z",
+  "vendor": "gemini",
+  "vendor_display_name": "Google Gemini",
+  "is_direct_llm_vendor": true,
+  "model": "gemini-3-flash-preview",
+  "request_text": "将 U2 替换为 XC6206P332MR（LCSC: C5446，封装: SOT-23-3，3脚，200mA）以降低 BOM 成本",
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6"
+}

@@ -1,0 +1,116 @@
+{
+  "final_status": "APPLIED",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "APPLIED",
+      "operations_count": 2,
+      "blocked_reasons": [],
+      "clearance_violations": [],
+      "semantic_diff": [
+        {
+          "op_id": "OP-1",
+          "action": "widen_track",
+          "target": "pcb/PCB1.epcb2::tr_spi_clk",
+          "net": "SPI_CLK",
+          "files": [
+            "pcb/PCB1.epcb2"
+          ],
+          "before": {
+            "width_mm": 0.0711
+          },
+          "after": {
+            "width_mm": 0.09
+          }
+        },
+        {
+          "op_id": "OP-2",
+          "action": "upgrade_via",
+          "target": "pcb/PCB1.epcb2::via_pwr_1",
+          "net": "VCC_3V3",
+          "files": [
+            "pcb/PCB1.epcb2"
+          ],
+          "before": {
+            "hole_mm": 0.1499,
+            "diameter_mm": 0.2794
+          },
+          "after": {
+            "hole_mm": 0.2,
+            "diameter_mm": 0.35
+          }
+        }
+      ],
+      "replan_note": ""
+    }
+  ],
+  "vendor": "gemini",
+  "model": "gemini-3-flash-preview",
+  "written_files": [
+    "pcb/PCB1.epcb2"
+  ],
+  "blocked_reasons": [],
+  "clearance_violations": [],
+  "connectivity_diff": {
+    "preserved": true,
+    "pad_bindings_before": 0,
+    "pad_bindings_after": 0,
+    "removed_pads": [],
+    "added_pads": [],
+    "reassigned_pads": [],
+    "removed_nets": [],
+    "added_nets": []
+  },
+  "dfm_errors_before": 4,
+  "dfm_errors_after": 0,
+  "semantic_diff": [
+    {
+      "op_id": "OP-1",
+      "action": "widen_track",
+      "target": "pcb/PCB1.epcb2::tr_spi_clk",
+      "net": "SPI_CLK",
+      "files": [
+        "pcb/PCB1.epcb2"
+      ],
+      "before": {
+        "width_mm": 0.0711
+      },
+      "after": {
+        "width_mm": 0.09
+      }
+    },
+    {
+      "op_id": "OP-2",
+      "action": "upgrade_via",
+      "target": "pcb/PCB1.epcb2::via_pwr_1",
+      "net": "VCC_3V3",
+      "files": [
+        "pcb/PCB1.epcb2"
+      ],
+      "before": {
+        "hole_mm": 0.1499,
+        "diameter_mm": 0.2794
+      },
+      "after": {
+        "hole_mm": 0.2,
+        "diameter_mm": 0.35
+      }
+    }
+  ],
+  "pre_snapshot_sha256": "8608c8cff1b015b5dbabc2f37cdde185ee228a6fad54fec3fcb8828f9b4b576c",
+  "post_snapshot_sha256": "8a7f34e5ca26d7ad61ee3f76212c6a371eefc899b92c89c67891ea9841014249",
+  "cli_validation": {
+    "all_ok": true,
+    "checked_files": [
+      {
+        "mode": "offline_fallback",
+        "cli_available": false,
+        "ok": true,
+        "note": "Desktop lceda-pro/easyeda-pro CLI not installed; validated via built-in DOCHEAD validator.",
+        "file": "pcb/PCB1.epcb2"
+      }
+    ]
+  }
+}

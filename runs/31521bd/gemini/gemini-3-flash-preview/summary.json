@@ -1,0 +1,93 @@
+{
+  "git_commit": "31521bd",
+  "timestamp_utc": "2026-12-15T13:48:45Z",
+  "vendor": "gemini",
+  "vendor_display_name": "Google Gemini",
+  "is_direct_llm_vendor": true,
+  "model": "gemini-3-flash-preview",
+  "repro_command": "PYTHONPATH=src python3 -m jlc_eco_agent.cli benchmark --vendor gemini --model gemini-3-flash-preview --examples-dir examples --runs-dir runs",
+  "passed_cases": 4,
+  "total_cases": 4,
+  "all_passed": true,
+  "output_dir": "runs/31521bd/gemini/gemini-3-flash-preview",
+  "cases": [
+    {
+      "case_id": "case-01-ldo-compatible-eco",
+      "passed": true,
+      "final_status": "APPLIED",
+      "self_repaired": false,
+      "attempt_count": 1,
+      "latency_ms": 5729.63,
+      "assertions": {
+        "status_applied": true,
+        "sch_u2_updated": true,
+        "pcb_u2_updated": true,
+        "bom_csv_updated": true,
+        "j1_locked_unchanged": true,
+        "connectivity_preserved": true
+      },
+      "dfm_errors_before": 0,
+      "dfm_errors_after": 0,
+      "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+      "post_snapshot_sha256": "27385e8272fe2371a46b27a145061911070d52e60f876b3296a6ec03f9ca2efd"
+    },
+    {
+      "case_id": "case-02-dfm-crowded-self-repair",
+      "passed": true,
+      "final_status": "APPLIED",
+      "self_repaired": false,
+      "attempt_count": 1,
+      "latency_ms": 7997.47,
+      "assertions": {
+        "status_applied": true,
+        "dfm_errors_cleared": true,
+        "clearance_clean": true,
+        "spi_width_in_safe_band": true,
+        "usb_diff_pair_unchanged": true,
+        "connectivity_preserved": true
+      },
+      "dfm_errors_before": 4,
+      "dfm_errors_after": 0,
+      "pre_snapshot_sha256": "8608c8cff1b015b5dbabc2f37cdde185ee228a6fad54fec3fcb8828f9b4b576c",
+      "post_snapshot_sha256": "8a7f34e5ca26d7ad61ee3f76212c6a371eefc899b92c89c67891ea9841014249"
+    },
+    {
+      "case_id": "case-03-conflict-safety-reject",
+      "passed": true,
+      "final_status": "REJECTED_SAFE",
+      "self_repaired": false,
+      "attempt_count": 1,
+      "latency_ms": 8301.25,
+      "assertions": {
+        "status_rejected_safe": true,
+        "never_retried_hard_lock": true,
+        "has_constraint_lock": true,
+        "has_electrical_safety": true,
+        "has_power_rail_short": true,
+        "sha_unchanged": true
+      },
+      "dfm_errors_before": 0,
+      "dfm_errors_after": 0,
+      "pre_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0",
+      "post_snapshot_sha256": "2ab20278e0511fdab935738e974bbb3a4e03ff691cf38b40e96454447cc632c0"
+    },
+    {
+      "case_id": "case-04-unsafe-ldo-reject",
+      "passed": true,
+      "final_status": "REJECTED_SAFE",
+      "self_repaired": false,
+      "attempt_count": 1,
+      "latency_ms": 5825.6,
+      "assertions": {
+        "status_rejected_safe": true,
+        "has_footprint_mismatch": true,
+        "has_current_insufficient": true,
+        "sha_unchanged": true
+      },
+      "dfm_errors_before": 0,
+      "dfm_errors_after": 0,
+      "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+      "post_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "case_id": "case-04-unsafe-ldo-reject",
+  "passed": true,
+  "final_status": "REJECTED_SAFE",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "latency_ms": 5825.6,
+  "assertions": {
+    "status_rejected_safe": true,
+    "has_footprint_mismatch": true,
+    "has_current_insufficient": true,
+    "sha_unchanged": true
+  },
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+  "post_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6"
+}

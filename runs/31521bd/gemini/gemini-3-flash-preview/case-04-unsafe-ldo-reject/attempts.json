@@ -1,0 +1,34 @@
+{
+  "final_status": "REJECTED_SAFE",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "REJECTED_SAFE",
+      "operations_count": 1,
+      "blocked_reasons": [
+        "[FOOTPRINT_MISMATCH] Operation `OP-1` attempts cross-package replacement on `U2` (`SOT-223` -> `SOT-23-3`) without physical footprint/pad migration.",
+        "[ELECTRICAL_SPEC_INSUFFICIENT] Operation `OP-1` candidate for `U2` rated at 200mA < required rail load 500mA."
+      ],
+      "clearance_violations": [],
+      "semantic_diff": [],
+      "replan_note": ""
+    }
+  ],
+  "vendor": "gemini",
+  "model": "gemini-3-flash-preview",
+  "written_files": [],
+  "blocked_reasons": [
+    "[FOOTPRINT_MISMATCH] Operation `OP-1` attempts cross-package replacement on `U2` (`SOT-223` -> `SOT-23-3`) without physical footprint/pad migration.",
+    "[ELECTRICAL_SPEC_INSUFFICIENT] Operation `OP-1` candidate for `U2` rated at 200mA < required rail load 500mA."
+  ],
+  "clearance_violations": [],
+  "connectivity_diff": null,
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "semantic_diff": [],
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+  "post_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+  "cli_validation": null
+}

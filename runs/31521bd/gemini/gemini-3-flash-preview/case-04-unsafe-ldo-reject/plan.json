@@ -1,0 +1,23 @@
+{
+  "request_text": "将 U2 替换为 XC6206P332MR（LCSC: C5446，封装: SOT-23-3，3脚，200mA）以降低 BOM 成本",
+  "vendor": "gemini",
+  "model": "gemini-3-flash-preview",
+  "operations": [
+    {
+      "op_id": "OP-1",
+      "action": "replace_component",
+      "target_ref": "U2",
+      "params": {
+        "value": "XC6206P332MR",
+        "device_name": "XC6206P332MR",
+        "lcsc_part": "C5446",
+        "footprint": "SOT-23-3",
+        "pin_count": 3,
+        "rated_current_ma": 200.0
+      },
+      "rationale": "User requested replacement to reduce BOM cost. Note: The new part's rated current (200mA) is below the design requirement (500mA) for this rail.",
+      "target_file": null
+    }
+  ],
+  "summary": "Replace U2 (AMS1117-3.3) with XC6206P332MR (SOT-23-3) to reduce BOM cost as requested."
+}

@@ -1,0 +1,20 @@
+{
+  "case_id": "case-01-ldo-compatible-eco",
+  "passed": true,
+  "final_status": "APPLIED",
+  "self_repaired": false,
+  "attempt_count": 1,
+  "latency_ms": 5729.63,
+  "assertions": {
+    "status_applied": true,
+    "sch_u2_updated": true,
+    "pcb_u2_updated": true,
+    "bom_csv_updated": true,
+    "j1_locked_unchanged": true,
+    "connectivity_preserved": true
+  },
+  "dfm_errors_before": 0,
+  "dfm_errors_after": 0,
+  "pre_snapshot_sha256": "bc9353499aa3c06f37d3114d3f5ae482376fe916991128201c25fa33774c4ff6",
+  "post_snapshot_sha256": "27385e8272fe2371a46b27a145061911070d52e60f876b3296a6ec03f9ca2efd"
+}

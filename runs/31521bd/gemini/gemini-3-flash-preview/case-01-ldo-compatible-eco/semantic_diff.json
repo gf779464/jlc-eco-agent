@@ -1,0 +1,21 @@
+[
+  {
+    "op_id": "OP-1",
+    "action": "replace_component",
+    "target": "U2",
+    "files": [
+      "sch/Schematic1/P1.esch2",
+      "pcb/PCB1.epcb2"
+    ],
+    "before": {
+      "value": "AMS1117-3.3",
+      "lcsc_part": "C6186",
+      "footprint": "SOT-223"
+    },
+    "after": {
+      "value": "UMW-AMS1117-3.3",
+      "lcsc_part": "C347222",
+      "footprint": "SOT-223"
+    }
+  }
+]
