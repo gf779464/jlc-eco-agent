@@ -1,0 +1,12 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","client":"jlc-eco-fixture","uuid":"pcb002","updateTime":1797312000000,"version":"1797312000000","editVersion":"4.1.118","user":{}}|
+{"type":"CANVAS","ticket":2,"id":"CANVAS"}||{"originX":0,"originY":0,"unit":"mil"}|
+{"type":"NET","ticket":3,"id":"[\"NET\",\"SPI_CLK\"]"}||{"netType":null,"retLine":true}|
+{"type":"NET","ticket":4,"id":"[\"NET\",\"VCC_3V3\"]"}||{"netType":null,"retLine":true}|
+{"type":"NET","ticket":5,"id":"[\"NET\",\"USB_DP\"]"}||{"netType":null,"differentialName":"USB_DIFF","isPositiveNet":true}|
+{"type":"NET","ticket":6,"id":"[\"NET\",\"USB_DM\"]"}||{"netType":null,"differentialName":"USB_DIFF","isPositiveNet":false}|
+{"type":"COMPONENT","ticket":20,"id":"pcb2_u1"}||{"partitionId":"","groupId":0,"layerId":1,"x":1500,"y":-1000,"angle":0,"locked":false,"attrs":{"Designator":"U1","Value":"STM32G431CBU6","Supplier Part":"C529332","Footprint":"UFQFPN-48","PinCount":"48"}}|
+{"type":"COMPONENT","ticket":21,"id":"pcb2_j1"}||{"partitionId":"","groupId":0,"layerId":1,"x":400,"y":-1000,"angle":0,"locked":true,"attrs":{"Designator":"J1","Value":"TYPE-C-16PIN","Supplier Part":"C2765186","Footprint":"USB-C-SMD_TYPE-C-16P","PinCount":"16"}}|
+{"type":"LINE","ticket":30,"id":"tr_spi_clk"}||{"partitionId":"","groupId":0,"netName":"SPI_CLK","layerId":1,"startX":1500,"startY":-1000,"endX":1900,"endY":-1000,"width":2.8,"locked":false}|
+{"type":"LINE","ticket":31,"id":"tr_usb_dp"}||{"partitionId":"","groupId":0,"netName":"USB_DP","layerId":1,"startX":400,"startY":-980,"endX":1480,"endY":-980,"width":5.0,"locked":true}|
+{"type":"LINE","ticket":32,"id":"tr_usb_dm"}||{"partitionId":"","groupId":0,"netName":"USB_DM","layerId":1,"startX":400,"startY":-1020,"endX":1480,"endY":-1020,"width":5.0,"locked":true}|
+{"type":"VIA","ticket":33,"id":"via_pwr_1"}||{"partitionId":"","groupId":0,"netName":"VCC_3V3","centerX":1600,"centerY":-1100,"holeDiameter":5.9,"viaDiameter":11.0,"viaType":"NORMAL","locked":false}|

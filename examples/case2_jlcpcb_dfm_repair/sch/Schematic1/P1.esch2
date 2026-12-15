@@ -1,0 +1,4 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH","client":"jlc-eco-fixture","uuid":"p002","updateTime":1797312000000,"version":"1797312000000","editVersion":"4.1.118","user":{}}|
+{"type":"CANVAS","ticket":2,"id":"CANVAS"}||{"originX":0,"originY":0,"yAxisDirection":"up"}|
+{"type":"COMPONENT","ticket":10,"id":"sch2_u1"}||{"partId":"p2_u1","x":200,"y":300,"rotation":0,"isMirror":false,"locked":false,"attrs":{"Designator":"U1","Value":"STM32G431CBU6","Supplier Part":"C529332","Footprint":"UFQFPN-48","PinCount":"48"}}|
+{"type":"COMPONENT","ticket":11,"id":"sch2_j1"}||{"partId":"p2_j1","x":100,"y":100,"rotation":0,"isMirror":false,"locked":true,"attrs":{"Designator":"J1","Value":"TYPE-C-16PIN","Supplier Part":"C2765186","Footprint":"USB-C-SMD_TYPE-C-16P","PinCount":"16"}}|

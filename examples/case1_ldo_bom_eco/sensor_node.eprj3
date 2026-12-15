@@ -1,0 +1,14 @@
+{
+  "name": "sensor_node",
+  "format": "folder",
+  "content": "Case 1: ESP32-S3 Sensor Node Rev1 -> Rev2 LDO cost-down ECO fixture",
+  "created_at": "2026-12-15 13:30:00",
+  "updated_at": "2026-12-15 13:30:00",
+  "ticket": 1,
+  "profile": {
+    "boards": {"b001": {"uuid": "b001", "title": "Board1", "zIndex": 1}},
+    "schematics": {"s001": {"uuid": "s001", "name": "Schematic1", "board": "b001"}},
+    "sheets": {"p001": {"uuid": "p001", "title": "P1", "schematic_uuid": "s001", "zIndex": 1}},
+    "pcbs": {"pcb001": {"uuid": "pcb001", "title": "PCB1", "board": "b001"}}
+  }
+}

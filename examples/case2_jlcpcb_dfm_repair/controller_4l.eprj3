@@ -1,0 +1,14 @@
+{
+  "name": "controller_4l",
+  "format": "folder",
+  "content": "Case 2: 4-Layer JLCPCB Standard DFM violation auto-repair fixture with locked USB diff pair",
+  "created_at": "2026-12-15 13:30:00",
+  "updated_at": "2026-12-15 13:30:00",
+  "ticket": 1,
+  "profile": {
+    "boards": {"b002": {"uuid": "b002", "title": "Board1", "zIndex": 1}},
+    "schematics": {"s002": {"uuid": "s002", "name": "Schematic1", "board": "b002"}},
+    "sheets": {"p002": {"uuid": "p002", "title": "P1", "schematic_uuid": "s002", "zIndex": 1}},
+    "pcbs": {"pcb002": {"uuid": "pcb002", "title": "PCB1", "board": "b002"}}
+  }
+}

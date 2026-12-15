@@ -1,0 +1,10 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","client":"jlc-eco-fixture","uuid":"pcb001","updateTime":1797312000000,"version":"1797312000000","editVersion":"4.1.118","user":{}}|
+{"type":"CANVAS","ticket":2,"id":"CANVAS"}||{"originX":0,"originY":0,"unit":"mil"}|
+{"type":"NET","ticket":3,"id":"[\"NET\",\"VCC_3V3\"]"}||{"netType":null,"retLine":true}|
+{"type":"NET","ticket":4,"id":"[\"NET\",\"GND\"]"}||{"netType":null,"retLine":true}|
+{"type":"COMPONENT","ticket":20,"id":"pcb_u1"}||{"partitionId":"","groupId":0,"layerId":1,"x":1200,"y":-800,"angle":0,"locked":false,"attrs":{"Designator":"U1","Value":"ESP32-S3-WROOM-1","Supplier Part":"C2913202","Footprint":"ESP32-S3-WROOM-1","PinCount":"41"}}|
+{"type":"COMPONENT","ticket":21,"id":"pcb_u2"}||{"partitionId":"","groupId":0,"layerId":1,"x":800,"y":-900,"angle":0,"locked":false,"attrs":{"Designator":"U2","Value":"AMS1117-3.3","Supplier Part":"C6186","Footprint":"SOT-223","PinCount":"3"}}|
+{"type":"COMPONENT","ticket":22,"id":"pcb_j1"}||{"partitionId":"","groupId":0,"layerId":1,"x":500,"y":-1000,"angle":0,"locked":true,"attrs":{"Designator":"J1","Value":"TYPE-C-16PIN","Supplier Part":"C2765186","Footprint":"USB-C-SMD_TYPE-C-16P","PinCount":"16"}}|
+{"type":"COMPONENT","ticket":23,"id":"pcb_c1"}||{"partitionId":"","groupId":0,"layerId":1,"x":880,"y":-900,"angle":0,"locked":false,"attrs":{"Designator":"C1","Value":"10uF","Supplier Part":"C15850","Footprint":"C0805","PinCount":"2"}}|
+{"type":"LINE","ticket":30,"id":"tr_vcc_1"}||{"partitionId":"","groupId":0,"netName":"VCC_3V3","layerId":1,"startX":800,"startY":-900,"endX":1200,"endY":-800,"width":10,"locked":false}|
+{"type":"VIA","ticket":31,"id":"via_gnd_1"}||{"partitionId":"","groupId":0,"netName":"GND","centerX":900,"centerY":-920,"holeDiameter":12,"viaDiameter":24,"viaType":"NORMAL","locked":false}|

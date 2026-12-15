@@ -1,0 +1,5 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH","client":"jlc-eco-fixture","uuid":"p003","updateTime":1797312000000,"version":"1797312000000","editVersion":"4.1.118","user":{}}|
+{"type":"CANVAS","ticket":2,"id":"CANVAS"}||{"originX":0,"originY":0,"yAxisDirection":"up"}|
+{"type":"COMPONENT","ticket":10,"id":"sch3_u2"}||{"partId":"p3_u2","x":400,"y":300,"rotation":0,"isMirror":false,"locked":false,"attrs":{"Designator":"U2","Value":"RT9013-33GB","Supplier Part":"C47773","Footprint":"SOT-23-5","PinCount":"5"}}|
+{"type":"COMPONENT","ticket":11,"id":"sch3_c3"}||{"partId":"p3_c3","x":480,"y":280,"rotation":0,"isMirror":false,"locked":false,"attrs":{"Designator":"C3","Value":"10uF","Supplier Part":"C15850","Footprint":"C0805","PinCount":"2","CriticalDecoupling":"true"}}|
+{"type":"COMPONENT","ticket":12,"id":"sch3_j1"}||{"partId":"p3_j1","x":100,"y":100,"rotation":0,"isMirror":false,"locked":true,"attrs":{"Designator":"J1","Value":"TYPE-C-16PIN","Supplier Part":"C2765186","Footprint":"USB-C-SMD_TYPE-C-16P","PinCount":"16"}}|

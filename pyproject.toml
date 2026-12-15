@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jlc-eco-agent"
+version = "0.1.0"
+description = "AI Agent for safe, constraint-preserving, closed-loop ECO (Engineering Change Order) & DFM auto-repair on EasyEDA Pro (.eprj3) projects."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.9"
+authors = [
+    {name = "JLC-ECO-Agent Contributors"}
+]
+keywords = ["easyeda", "lceda", "eda", "pcb", "eprj3", "eco", "dfm", "ai-agent", "mcp"]
+dependencies = []
+
+[project.scripts]
+jlc-eco = "jlc_eco_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
